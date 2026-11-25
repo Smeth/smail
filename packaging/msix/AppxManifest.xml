@@ -6,8 +6,7 @@
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
-  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
-  IgnorableNamespaces="uap rescap desktop uap10">
+  IgnorableNamespaces="uap rescap desktop">
 
   <Identity Name="{name}" Publisher="{publisher}" Version="{version}" ProcessorArchitecture="x64" />
 
@@ -44,19 +43,8 @@
             <uap:DisplayName>Smail</uap:DisplayName>
           </uap:Protocol>
         </uap:Extension>
-      </Extensions>
-    </Application>
-    <!-- Lancement à l’ouverture de session (désactivé par défaut, activable dans Paramètres › Applications ›
-         Démarrage) : entrée invisible qui démarre Smail réduit dans la zone de notification (paramètre « minimized »). -->
-    <Application Id="SmailStartup" Executable="Smail.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--minimized">
-      <uap:VisualElements
-        DisplayName="{display_name}"
-        Description="Client mail de bureau Windows (IMAP/SMTP)"
-        BackgroundColor="transparent"
-        AppListEntry="none"
-        Square150x150Logo="Assets\Square150x150Logo.png"
-        Square44x44Logo="Assets\Square44x44Logo.png" />
-      <Extensions>
+        <!-- Lancement à l’ouverture de session : désactivé par défaut, activable dans Paramètres › Applications ›
+             Démarrage. (Une entrée invisible AppListEntry="none" est refusée par le Store sans dérogation.) -->
         <desktop:Extension Category="windows.startupTask" Executable="Smail.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="SmailStartup" Enabled="false" DisplayName="Smail" />
         </desktop:Extension>
