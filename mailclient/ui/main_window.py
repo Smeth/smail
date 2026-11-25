@@ -2338,7 +2338,7 @@ class MainWindow(QMainWindow):
                                                      'off': tr('désactivées')}[update_mode(self.database)]
         else:
             mode = tr('lancé depuis les sources ou un dossier copié — pas de mise à jour automatique')
-        return (tr('Smail {version}\n\nClient mail de bureau Windows (IMAP/SMTP).\n\nCette copie : {mode}.\nDonnées locales : {parent}\n\nConfidentialité : {privacy}\nAssistance : {support}\n\nLicence MIT — https://github.com/{REPOSITORY}').format(version=__version__, mode=mode, parent=Path(self.database.path).parent, privacy=PRIVACY_URL, support=SUPPORT_URL, REPOSITORY=updater.REPOSITORY))
+        return (tr('Smail {version}\n\nClient mail de bureau Windows (IMAP/SMTP).\nDéveloppé par Smeth-Dev.\n\nCette copie : {mode}.\nDonnées locales : {parent}\n\nConfidentialité : {privacy}\nAssistance : {support}\n\n© 2026 Smeth-Dev — Licence MIT — https://github.com/{REPOSITORY}').format(version=__version__, mode=mode, parent=Path(self.database.path).parent, privacy=PRIVACY_URL, support=SUPPORT_URL, REPOSITORY=updater.REPOSITORY))
 
     def open_link(self, url):
         from PySide6.QtCore import QUrl

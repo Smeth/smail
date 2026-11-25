@@ -247,6 +247,7 @@ def test_about_shows_version_and_update_mode(tmp_path, monkeypatch):
     try:
         text = window.about_text()
         assert text.startswith(f'Smail {__version__}\n') and 'depuis les sources' in text and str(tmp_path) in text
+        assert 'Développé par Smeth-Dev.' in text and '© 2026 Smeth-Dev' in text and 'PRIVACY.md' in text
         monkeypatch.setattr(updater, 'installed_copy', lambda: True)
         assert 'mises à jour : proposées, installées après votre accord' in window.about_text()
         assert any(action.text() == 'À propos de Smail' for action in window.command_actions)

@@ -13,7 +13,8 @@ AppId={{BEC3FF36-BEB3-4906-94C3-4C842D3CAA1B}
 AppName=Smail
 AppVersion={#AppVersion}
 AppVerName=Smail {#AppVersion}
-AppPublisher=Smail
+AppPublisher=Smeth-Dev
+AppCopyright=© 2026 Smeth-Dev
 VersionInfoVersion={#AppVersion}
 ; Installation par utilisateur, sans droits administrateur.
 PrivilegesRequired=lowest

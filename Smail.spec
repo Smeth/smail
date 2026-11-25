@@ -10,7 +10,8 @@ numbers = tuple(int(part) for part in (version.split('.') + ['0'] * 4)[:4])
 version_info = VSVersionInfo(
     ffi=FixedFileInfo(filevers=numbers, prodvers=numbers),
     kids=[StringFileInfo([StringTable('040C04B0', [
-              StringStruct('CompanyName', 'Smail'),
+              StringStruct('CompanyName', 'Smeth-Dev'),
+              StringStruct('LegalCopyright', '© 2026 Smeth-Dev'),
               StringStruct('FileDescription', 'Smail — client mail'),
               StringStruct('FileVersion', version),
               StringStruct('InternalName', 'Smail'),
