@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+
+PackageIdentifier: Smeth-Dev.Smail
+PackageVersion: 1.5.0
+MinimumOSVersion: 10.0.17763.0
+InstallerType: inno
+Scope: user
+InstallModes:
+- interactive
+- silent
+- silentWithProgress
+UpgradeBehavior: install
+Protocols:
+- mailto
+ProductCode: '{BEC3FF36-BEB3-4906-94C3-4C842D3CAA1B}_is1'
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/Smeth/smail/releases/download/v1.5.0/Smail-1.5.0-installation.exe
+  InstallerSha256: 222071E5447F20AA4A2767CD0B3D1B084A0F1D56CF43E64C318930CDFB35AC20
+ManifestType: installer
+ManifestVersion: 1.6.0
