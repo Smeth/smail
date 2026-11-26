@@ -7,7 +7,7 @@ import re
 from uuid import uuid4
 from email.utils import getaddresses
 import bleach
-from PySide6.QtCore import QTimer, Qt, QSize
+from PySide6.QtCore import QTimer, Qt, QSize, Signal
 from PySide6.QtWidgets import (QTextBrowser, QCheckBox, QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QLineEdit,
     QComboBox, QListWidgetItem, QFileDialog, QLabel, QMessageBox, QWidget, QMenu, QSizePolicy)
 from mailclient.core.parser import Attachment
@@ -92,8 +92,16 @@ class QuotePreview(QTextBrowser):
 
 
 class ComposeWindow(QDialog):
-    def __init__(self, service, accounts, selected=None, fields=None, draft=None, parent=None, offline=None):
+    """Rédaction : fenêtre à part, ou intégrée sous le message dans le volet de lecture (inline=True, réglage
+    « Répondre et transférer » des préférences). Le même objet passe d’un mode à l’autre (« Ouvrir dans une
+    fenêtre »), avec son brouillon, ses pièces jointes et son délai d’annulation."""
+    closed = Signal()  # Rédaction fermée (envoyée, enregistrée ou supprimée).
+    popOutRequested = Signal()  # Mode intégré : « Ouvrir dans une fenêtre ».
+
+    def __init__(self, service, accounts, selected=None, fields=None, draft=None, parent=None, offline=None, inline=False):
         super().__init__(parent)
+        self.owner = parent  # Fenêtre principale (boîte d’envoi, barre d’état), même une fois intégrée au lecteur.
+        self.inline = False
         self.service, self.accounts = service, list(accounts)
         self.offline = offline or (lambda: False)
         self.last_copy_id = None
@@ -114,13 +122,30 @@ class ComposeWindow(QDialog):
         self.setMinimumSize(580, 500)
         available = self.screen().availableGeometry()
         self.resize(min(760, available.width()-48), min(680, available.height()-64))
-        outer = QVBoxLayout(self)
+        outer = self.outer = QVBoxLayout(self)
         outer.setContentsMargins(16,16,16,12)
         outer.setSpacing(10)
         heading = {'reply': tr('Répondre'), 'reply_all': tr('Répondre à tous'), 'forward': tr('Transférer'),
                    'draft': tr('Brouillon')}.get(
             (fields or {}).get('mode'), tr('Brouillon') if draft else tr('Nouveau message'))
-        outer.addWidget(label(heading, 'MessageTitle'))
+        self.heading_label = label(heading, 'MessageTitle')
+        outer.addWidget(self.heading_label)
+        # Mode intégré : titre discret et, à droite comme dans Outlook, « Ouvrir dans une fenêtre » et « Supprimer ».
+        self.inline_bar = QWidget()
+        inline_row = QHBoxLayout(self.inline_bar)
+        inline_row.setContentsMargins(0,0,0,0)
+        inline_row.addWidget(label(heading, 'Bold'))
+        inline_row.addStretch()
+        self.pop_out_button = Button('',self.appearance,'arrow-up-right',tooltip=tr('Ouvrir dans une fenêtre'))
+        self.inline_discard = Button('',self.appearance,'trash-2',tooltip=tr('Supprimer le brouillon'))
+        for button in (self.pop_out_button, self.inline_discard):
+            button.setFixedSize(32,32)
+            button.setMinimumHeight(32)
+            inline_row.addWidget(button)
+        self.pop_out_button.clicked.connect(self.popOutRequested.emit)
+        self.inline_discard.clicked.connect(lambda: self.discard())
+        self.inline_bar.hide()
+        outer.addWidget(self.inline_bar)
         content = Card('ComposeCard', 14)
         layout = content.box
         layout.setSpacing(8)
@@ -178,9 +203,19 @@ class ComposeWindow(QDialog):
         self.quote_view = QuotePreview()
         self.quote_view.setAccessibleName(tr('Message d’origine cité'))
         self.quote_view.setMaximumHeight(180)
-        self.quote_box.toggled.connect(self.quote_view.setVisible)
+        self.quote_box.toggled.connect(lambda *_: self.update_quote_view())
         self.quote_box.toggled.connect(lambda *_: self.changed())
-        layout.addWidget(self.quote_box)
+        # Mode intégré : citation repliée derrière « … », comme dans Outlook (elle reste envoyée).
+        self.quote_toggle = Button('…',self.appearance,role='Secondary',tooltip=tr('Afficher ou masquer le message cité'))
+        self.quote_toggle.setCheckable(True)
+        self.quote_toggle.setFixedSize(40,28)
+        self.quote_toggle.setMinimumHeight(28)
+        self.quote_toggle.toggled.connect(lambda *_: self.update_quote_view())
+        quote_row = QHBoxLayout()
+        quote_row.setContentsMargins(0,0,0,0)
+        quote_row.addWidget(self.quote_toggle)
+        quote_row.addWidget(self.quote_box,1)
+        layout.addLayout(quote_row)
         layout.addWidget(self.quote_view)
         self.attachment_panel = QWidget()
         attachment_layout = QVBoxLayout(self.attachment_panel)
@@ -260,7 +295,6 @@ class ComposeWindow(QDialog):
         self.quote_html, self.quote_text = values.get('quote_html', ''), values.get('quote_text', '')
         self.quote_box.setChecked(values.get('quote_included', True))
         self.quote_box.setVisible(bool(self.quote_html))
-        self.quote_view.setVisible(bool(self.quote_html) and self.quote_box.isChecked())
         if self.quote_html:
             self.quote_view.setHtml(self.quote_html)
         if draft:
@@ -284,9 +318,11 @@ class ComposeWindow(QDialog):
         self.update_title()
         self.send_button.clicked.connect(self.send)
         self.server_button.clicked.connect(self.save_server_draft)
-        QShortcut(QKeySequence('Ctrl+Return'),self,activated=lambda:None if self.countdown else self.send())
+        send_key = QShortcut(QKeySequence('Ctrl+Return'),self,activated=lambda:None if self.countdown else self.send())
+        send_key.setContext(Qt.WidgetWithChildrenShortcut)  # Intégrée : jamais depuis la liste des messages.
         # Rien n’a encore été modifié : fermer tout de suite ne laisse pas de brouillon vide (ou de réponse non écrite).
         self.saved_revision = self.revision
+        self.set_inline(inline)
         self.setAcceptDrops(True)
         self.to.setFocus()
 
@@ -312,6 +348,21 @@ class ComposeWindow(QDialog):
             cursor.insertText(rest, QTextCharFormat())
         cursor.setPosition(0)
         self.body.setTextCursor(cursor)
+
+    def set_inline(self, inline):
+        """Présentation intégrée au volet de lecture ou en fenêtre (le changement de parent est fait par l’appelant)."""
+        self.inline = inline
+        self.heading_label.setVisible(not inline)
+        self.inline_bar.setVisible(inline)
+        self.outer.setContentsMargins(*((0,8,0,0) if inline else (16,16,16,12)))
+        self.setMinimumSize(*((0,320) if inline else (580,500)))
+        self.quote_toggle.setChecked(False)
+        self.update_quote_view()
+
+    def update_quote_view(self):
+        quoted = bool(getattr(self, 'quote_html', '')) and self.quote_box.isChecked()
+        self.quote_toggle.setVisible(self.inline and bool(getattr(self, 'quote_html', '')))
+        self.quote_view.setVisible(quoted and (not self.inline or self.quote_toggle.isChecked()))
 
     def update_draft_menu(self):
         self.server_action.setEnabled(self.server_button.isEnabled())
@@ -589,7 +640,7 @@ class ComposeWindow(QDialog):
                 'Envoyer quand même ?'), QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
             return
         delay = int(self.service.db.setting('undo_send_seconds', 10) or 0) if hasattr(self.service, 'db') else 0
-        queue = getattr(self.parent(), 'send_queue', None)
+        queue = getattr(self.owner, 'send_queue', None)
         if queue is not None:
             self.hand_over(queue, state, files, account, delay)
         elif delay > 0:
@@ -678,7 +729,7 @@ class ComposeWindow(QDialog):
         self.saved_revision = self.revision
         self.debounce.stop()
         self.periodic.stop()
-        owner = self.parent()
+        owner = self.owner
         if owner is not None and hasattr(owner, 'statusBar'):
             owner.statusBar().showMessage(tr('Envoi programmé le {moment:%d/%m à %H:%M} (Fichier › Boîte d’envoi).').format(moment=dialog.moment))
         self.close()
@@ -763,8 +814,8 @@ class ComposeWindow(QDialog):
             self.set_busy(False)
             if draft:
                 self.server_draft = location  # La prochaine copie remplacera celle-ci.
-                if hasattr(self.parent(), 'drafts_changed'):
-                    self.parent().drafts_changed()  # Dossier Brouillons affiché : la nouvelle version y apparaît.
+                if hasattr(self.owner, 'drafts_changed'):
+                    self.owner.drafts_changed()  # Dossier Brouillons affiché : la nouvelle version y apparaît.
             self.status.setText(tr('Brouillon enregistré sur le serveur (il remplace la version précédente).') if draft and previous else
                                 tr('Copie enregistrée sur le serveur.') if draft else tr('Message envoyé et copie enregistrée.'))
             if close_after:
@@ -811,3 +862,4 @@ class ComposeWindow(QDialog):
             self.debounce.stop()
             self.periodic.stop()
             event.accept()
+            self.closed.emit()

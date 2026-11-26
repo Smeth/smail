@@ -136,6 +136,14 @@ def main():
     if 'Tous' in getattr(window, 'filter_buttons', {}):
         window.filter_buttons['Tous'].click()
 
+    window.table.setCurrentRow(0)
+    sample.process_until(lambda: window.reader.mail is not None and not window.busy, 10)
+    window.database.set_setting('reply_location', 'inline')
+    window.compose('reply')
+    window.reader.inline_compose.quote_toggle.setChecked(True)
+    shot('06-reponse-integree', window)
+    window.reader.inline_compose.saved_revision = window.reader.inline_compose.revision
+    window.reader.inline_compose.close()
     dialogs = []
     composer = ComposeWindow(window.service, [sample.ME], sample.ME, parent=window)
     composer.resize(1100, 760)

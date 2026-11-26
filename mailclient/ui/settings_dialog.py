@@ -235,7 +235,13 @@ class SettingsDialog(QDialog):
         self.undo_send.setSpecialValueText(tr('Désactivé'))
         self.undo_send.setValue(self.database.setting('undo_send_seconds',10))
         self.undo_send.setToolTip(tr('Délai pendant lequel « Annuler l’envoi » reste possible après avoir cliqué sur Envoyer.'))
+        self.reply_location = QComboBox()
+        for key, text in (('inline', N_('Dans le volet de lecture, sous le message')), ('window', N_('Dans une nouvelle fenêtre'))):
+            self.reply_location.addItem(tr(text), key)
+        self.reply_location.setCurrentIndex(max(0, self.reply_location.findData(self.database.setting('reply_location', 'inline'))))
+        self.reply_location.setToolTip(tr('« Ouvrir dans une fenêtre » reste possible depuis une réponse du volet de lecture.'))
         form = QFormLayout()
+        form.addRow(tr('Répondre et transférer'),self.reply_location)
         form.addRow(tr('Délai d’annulation d’envoi'),self.undo_send)
         box.addLayout(form)
         box.addWidget(label(tr('La signature se règle pour chaque compte : page Comptes › Paramètres.'),'Small',True))

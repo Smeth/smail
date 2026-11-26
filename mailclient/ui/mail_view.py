@@ -396,6 +396,7 @@ class MailView(QWidget):
         self.dark_messages = False  # Messages mis en forme assombris (bouton lune) ; mémorisé par store.
         self.store = None  # Base des réglages (fenêtre principale) : le choix fond clair / sombre est retenu.
         self.web.page().link_clicked = self.open_link
+        self.inline_compose = None  # Réponse ouverte sous le message (réglage « dans le volet de lecture »).
         self.web.page().linkHovered.connect(self.link_hovered)
         self.link_texts = {}
         self.clear()
@@ -474,8 +475,40 @@ class MailView(QWidget):
         self.thread_card.setVisible(visible)
         self.thread_after_card.setVisible(visible and current < len(entries) - 1)
 
+    def show_compose(self, window):
+        """Rédaction intégrée sous le message, comme dans Outlook ; le message reste lisible au-dessus."""
+        self.close_compose()
+        self.inline_compose = window
+        window.setParent(self, Qt.Widget)
+        window.set_inline(True)
+        layout = self.layout()
+        layout.insertWidget(layout.indexOf(self.message_card) + 1, window, 1)
+        # Toute la place pour écrire : l’objet reste affiché en haut, le message d’origine derrière « … ».
+        for widget in (self.message_card, self.thread_card, self.thread_after_card):
+            widget.hide()
+        window.closed.connect(lambda: self.release_compose(window))
+        window.show()
+
+    def release_compose(self, window):
+        """Rédaction fermée ou ouverte dans une fenêtre : le message reprend toute la place."""
+        if self.inline_compose is window:
+            self.inline_compose = None
+        if isValid(window) and self.layout().indexOf(window) >= 0:
+            self.layout().removeWidget(window)
+            window.hide()
+        if self.mail is not None and self.inline_compose is None:
+            self.message_card.show()
+            self.thread_card.setVisible(self.thread_current >= 0)
+            self.thread_after_card.setVisible(self.thread_current >= 0 and self.thread_after.count() > 0)
+
+    def close_compose(self):
+        """Autre message affiché : la réponse en cours est fermée, son brouillon enregistré (comme Outlook)."""
+        if self.inline_compose is not None and isValid(self.inline_compose):
+            self.inline_compose.close()
+
     def clear(self, message=None, keep_thread=False):
         message = tr('Sélectionnez un message pour le lire.') if message is None else message
+        self.close_compose()
         if not keep_thread:
             self.set_thread([])
         self.mail = None

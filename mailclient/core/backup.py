@@ -36,7 +36,8 @@ LOCAL_SETTINGS = {'cache_encrypted', 'update_pending', 'last_backup', 'backup_re
 SETTINGS = dict(theme=int, ui_style=int, ui_density=str, ui_accent=str, ui_custom_accent=str, ui_reduced_motion=bool,
                 language=str, conversation_view=bool, mark_read_on_open=bool, undo_send_seconds=int, notifications=bool,
                 close_to_tray=bool, sync_minutes=int, idle=bool, cache_limit=int, auto_update=bool, update_mode=str,
-                backup_reminder=bool, collapsed_groups=list, spelling_words=list)
+                backup_reminder=bool, collapsed_groups=list, spelling_words=list, reply_location=str,
+                reader_dark_messages=bool)
 MAX_SIZE = 256 * 1024 * 1024  # Données décompressées : au-delà, le fichier est refusé (bombe de décompression).
 
 

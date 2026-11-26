@@ -1914,9 +1914,26 @@ class MainWindow(QMainWindow):
                 fields = reply_fields(self.reader.mail, account, mode)
             fields['origin'] = dict({key: row.get(key) for key in ('account', 'folder', 'uid', 'uidvalidity', 'server')},
                                     flag='forwarded' if mode in ('forward', 'forward_attachment') else 'answered')
+        if mode and self.database.setting('reply_location', 'inline') == 'inline' and self.reader.mail is not None:
+            window = ComposeWindow(self.service, self.accounts, account, fields, parent=self, offline=self.offline.isChecked)
+            self.composers.add(window)
+            window.popOutRequested.connect(lambda: self.pop_out_compose(window))
+            self.reader.show_compose(window)
+            (window.to if mode in ('forward', 'forward_attachment') else window.body).setFocus()
+            return
         window = ComposeWindow(self.service, self.accounts, account, fields, parent=self, offline=self.offline.isChecked)
         self.composers.add(window)
         window.show()
+
+    def pop_out_compose(self, window):
+        """Réponse du volet de lecture ouverte dans sa propre fenêtre, sans rien perdre (texte, pièces jointes)."""
+        self.reader.release_compose(window)
+        window.setParent(self, Qt.Dialog)
+        window.set_inline(False)
+        available = window.screen().availableGeometry()
+        window.resize(min(760, available.width() - 48), min(680, available.height() - 64))
+        window.show()
+        window.activateWindow()
 
     def forward_as_attachment(self, row, account):
         """Champs d’un transfert dont le message d’origine est joint intact (.eml), en-têtes et pièces jointes compris."""
@@ -2272,6 +2289,7 @@ class MainWindow(QMainWindow):
                       ui_reduced_motion=dialog.motion.isChecked(),undo_send_seconds=dialog.undo_send.value(),
                       update_mode=dialog.update_mode.currentData(), auto_update=dialog.update_mode.currentData() != 'off',
                       mark_read_on_open=dialog.mark_read.isChecked(), language=dialog.language.currentData(),
+                      reply_location=dialog.reply_location.currentData(),
                       backup_reminder=dialog.backup_reminder.isChecked())
         if values['language'] != self.database.setting('language', 'auto'):
             self.notify(tr('La nouvelle langue sera appliquée au prochain démarrage de Sirro Mail.'))

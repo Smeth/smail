@@ -182,3 +182,46 @@ def test_open_in_window_and_reply_from_it(window):
     composer.close()
     opened.close()
     assert opened.reader.disposed and not window.message_windows
+
+
+def test_reply_opens_under_the_message_then_in_its_own_window(window):
+    """Réglage par défaut : la réponse s’écrit dans le volet de lecture ; « Ouvrir dans une fenêtre » garde tout."""
+    window.table.setCurrentRow(0)
+    assert process_until(lambda: not window.busy and window.reader.mail is not None)
+    window.compose('reply')
+    composer = window.reader.inline_compose
+    assert composer is not None and composer.inline and not composer.isWindow()
+    assert not window.reader.message_card.isVisibleTo(window.reader) and composer.isVisibleTo(window.reader)
+    assert composer.subject.text() == 'Re: Sujet 5' and composer.inline_bar.isVisibleTo(composer)
+    composer.body.insertPlainText('Réponse rapide')
+    composer.popOutRequested.emit()
+    assert composer.isWindow() and not composer.inline and window.reader.inline_compose is None
+    assert window.reader.message_card.isVisibleTo(window.reader)  # Le message réapparaît dans le lecteur.
+    assert 'Réponse rapide' in composer.body.toPlainText()
+    composer.saved_revision = composer.revision
+    composer.close()
+
+
+def test_reading_another_message_closes_the_inline_reply_and_keeps_its_draft(window):
+    window.table.setCurrentRow(0)
+    assert process_until(lambda: not window.busy and window.reader.mail is not None)
+    window.compose('reply')
+    composer = window.reader.inline_compose
+    composer.body.insertPlainText('Brouillon en cours')
+    window.table.setCurrentRow(1)
+    assert process_until(lambda: window.reader.inline_compose is None and not window.busy and window.reader.mail is not None)
+    assert window.service.db.cache_get('draft', composer.id) is not None  # Rien de perdu : brouillon local.
+    assert window.reader.message_card.isVisibleTo(window.reader)
+
+
+def test_reply_in_a_new_window_when_chosen_in_settings(window):
+    from mailclient.ui.compose_window import ComposeWindow
+    window.database.set_setting('reply_location', 'window')
+    window.table.setCurrentRow(0)
+    assert process_until(lambda: not window.busy and window.reader.mail is not None)
+    window.compose('reply')
+    assert window.reader.inline_compose is None
+    composer = next(widget for widget in window.composers if isinstance(widget, ComposeWindow))
+    assert composer.isWindow() and composer.isVisible()
+    composer.saved_revision = composer.revision
+    composer.close()
