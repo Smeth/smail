@@ -206,7 +206,7 @@ class ComposeWindow(QDialog):
         self.quote_box.toggled.connect(lambda *_: self.update_quote_view())
         self.quote_box.toggled.connect(lambda *_: self.changed())
         # Mode intégré : citation repliée derrière « … », comme dans Outlook (elle reste envoyée).
-        self.quote_toggle = Button('…',self.appearance,role='Secondary',tooltip=tr('Afficher ou masquer le message cité'))
+        self.quote_toggle = Button('',self.appearance,'ellipsis','Secondary',tooltip=tr('Afficher ou masquer le message cité'))
         self.quote_toggle.setCheckable(True)
         self.quote_toggle.setFixedSize(40,28)
         self.quote_toggle.setMinimumHeight(28)
@@ -354,8 +354,12 @@ class ComposeWindow(QDialog):
         self.inline = inline
         self.heading_label.setVisible(not inline)
         self.inline_bar.setVisible(inline)
+        # Intégrée : place au texte, comme Outlook (« De » seulement s’il y a plusieurs comptes, pas d’aide au glisser).
+        self.form.setRowVisible(self.account_box, not inline or len(self.accounts) > 1)
+        self.form.setRowVisible(self.subject, not inline)  # Objet « Re: … » déjà rempli ; visible en fenêtre.
+        self.attachment_hint.setVisible(not inline)
         self.outer.setContentsMargins(*((0,8,0,0) if inline else (16,16,16,12)))
-        self.setMinimumSize(*((0,320) if inline else (580,500)))
+        self.setMinimumSize(*((0,0) if inline else (580,500)))  # Intégrée : la taille utile de la mise en page.
         self.quote_toggle.setChecked(False)
         self.update_quote_view()
 

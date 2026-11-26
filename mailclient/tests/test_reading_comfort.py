@@ -191,13 +191,16 @@ def test_reply_opens_under_the_message_then_in_its_own_window(window):
     window.compose('reply')
     composer = window.reader.inline_compose
     assert composer is not None and composer.inline and not composer.isWindow()
-    assert not window.reader.message_card.isVisibleTo(window.reader) and composer.isVisibleTo(window.reader)
+    assert window.reader.message_card.isVisibleTo(window.reader) and composer.isVisibleTo(window.reader)  # Les deux, comme Outlook.
+    assert composer.parent() is window.reader.compose_split
     assert composer.subject.text() == 'Re: Sujet 5' and composer.inline_bar.isVisibleTo(composer)
+    assert not composer.subject.isVisibleTo(composer)  # Intégrée : objet « Re: » rempli, ligne masquée (comme Outlook).
     composer.body.insertPlainText('Réponse rapide')
     composer.popOutRequested.emit()
     assert composer.isWindow() and not composer.inline and window.reader.inline_compose is None
     assert window.reader.message_card.isVisibleTo(window.reader)  # Le message réapparaît dans le lecteur.
     assert 'Réponse rapide' in composer.body.toPlainText()
+    assert composer.subject.isVisibleTo(composer)  # En fenêtre : l’objet redevient modifiable.
     composer.saved_revision = composer.revision
     composer.close()
 

@@ -397,6 +397,7 @@ class MailView(QWidget):
         self.store = None  # Base des réglages (fenêtre principale) : le choix fond clair / sombre est retenu.
         self.web.page().link_clicked = self.open_link
         self.inline_compose = None  # Réponse ouverte sous le message (réglage « dans le volet de lecture »).
+        self.compose_split = None  # Message au-dessus, réponse dessous, pendant une réponse intégrée.
         self.web.page().linkHovered.connect(self.link_hovered)
         self.link_texts = {}
         self.clear()
@@ -481,21 +482,57 @@ class MailView(QWidget):
         self.inline_compose = window
         window.setParent(self, Qt.Widget)
         window.set_inline(True)
+        # Comme Outlook : le message reste lisible au-dessus, la réponse s’écrit dessous ; la séparation se déplace
+        # à la souris pour donner plus de place à l’un ou à l’autre.
+        from PySide6.QtWidgets import QSplitter
         layout = self.layout()
-        layout.insertWidget(layout.indexOf(self.message_card) + 1, window, 1)
-        # Toute la place pour écrire : l’objet reste affiché en haut, le message d’origine derrière « … ».
-        for widget in (self.message_card, self.thread_card, self.thread_after_card):
+        self.compose_split = QSplitter(Qt.Vertical)
+        self.compose_split.setObjectName('ReaderComposeSplit')
+        self.compose_split.setChildrenCollapsible(False)
+        self.compose_split.setHandleWidth(10)
+        layout.insertWidget(layout.indexOf(self.message_card), self.compose_split, 1)
+        self.compose_split.addWidget(self.message_card)
+        self.compose_split.addWidget(window)
+        self.message_card.show()
+        # Message compacté pendant la réponse : bandeaux masqués, quelques lignes de contenu au minimum.
+        self.compose_hidden = [w for w in (self.remote_banner, self.unsubscribe_banner) if not w.isHidden()]
+        for widget in self.compose_hidden:
             widget.hide()
+        self.tabs.setMinimumHeight(60)
+        for widget in (self.thread_card, self.thread_after_card):
+            widget.hide()
+        self.reply_bar.hide()  # Déjà en train de répondre.
         window.closed.connect(lambda: self.release_compose(window))
         window.show()
+        split = self.compose_split
+
+        def share():  # Après la mise en page : message 40 %, réponse 60 % (la réponse garde sa taille utile).
+            if isValid(split) and split is self.compose_split:
+                total = split.height()
+                wanted = max(window.minimumSizeHint().height(), round(total * 0.6))
+                split.setSizes([max(total - wanted, 1), wanted])
+        QTimer.singleShot(0, self, share)
 
     def release_compose(self, window):
         """Rédaction fermée ou ouverte dans une fenêtre : le message reprend toute la place."""
         if self.inline_compose is window:
             self.inline_compose = None
-        if isValid(window) and self.layout().indexOf(window) >= 0:
-            self.layout().removeWidget(window)
-            window.hide()
+        split = getattr(self, 'compose_split', None)
+        if split is not None and isValid(split):
+            layout = self.layout()
+            layout.insertWidget(layout.indexOf(split), self.message_card, 1)  # Le message reprend sa place.
+            if isValid(window) and window.parent() is split:
+                window.hide()
+                window.setParent(self)  # Gardé en vie : la fenêtre principale peut encore l’ouvrir à part.
+            layout.removeWidget(split)
+            split.deleteLater()
+            self.compose_split = None
+        self.tabs.setMinimumHeight(180)
+        self.reply_bar.show()
+        for widget in getattr(self, 'compose_hidden', []):
+            if self.mail is not None:
+                widget.show()
+        self.compose_hidden = []
         if self.mail is not None and self.inline_compose is None:
             self.message_card.show()
             self.thread_card.setVisible(self.thread_current >= 0)

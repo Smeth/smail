@@ -163,6 +163,8 @@ class MainWindow(QMainWindow):
         self.folder_delegate = FolderDelegate(self.appearance, self.folders)
         self.folders.setItemDelegate(self.folder_delegate)
         self.folders.setAccessibleName(tr('Dossiers du compte'))
+        self.folders.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)  # Noms longs abrégés, jamais de défilement.
+        self.folders.setTextElideMode(Qt.ElideRight)
         self.sidebar.box.addWidget(self.folders,1)
         self.shortcut_hint = label(tr('J / K  parcourir\nE  archiver   S  suivre'),'Small')
         self.sidebar.box.addWidget(self.shortcut_hint)
