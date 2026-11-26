@@ -141,7 +141,7 @@ def test_the_interface_is_in_english(tmp_path):
     assert 'Archive' in shown['reader'] and 'Archiver' not in shown['reader']
 
 
-@pytest.mark.parametrize('language, inbox, moved', [('es', 'Bandeja de entrada', '3 mensajes movidos'),
+@pytest.mark.parametrize('language, inbox, moved', [('es', 'Recibidos', '3 mensajes movidos'),
                                                     ('tr', 'Gelen Kutusu', '3 ileti')])
 def test_spanish_and_turkish_translate(language, inbox, moved):
     from mailclient.ui.view_models import count
