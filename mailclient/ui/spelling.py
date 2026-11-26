@@ -13,6 +13,7 @@ WORD = re.compile(rf"[{LETTERS}]+(?:['’][{LETTERS}]+)*(?:-[{LETTERS}]+)*")
 SKIP = re.compile(r'\S+@\S+|(?:https?://|www\.)\S+')            # Adresses et liens : jamais vérifiés.
 ELISIONS = {'l', 'd', 'j', 'm', 't', 's', 'n', 'c', 'qu', 'jusqu', 'lorsqu', 'puisqu', 'quoiqu'}
 SETTING = 'spelling_words'
+SUPPORTED = ('fr', 'en')
 
 
 class Speller:
@@ -24,6 +25,10 @@ class Speller:
         self.checker = None
         self.cache = {}
         try:
+            # Français et anglais seulement : le dictionnaire espagnol de pyspellchecker ignore des mots courants
+            # (« gracias », « estoy ») et il n’y en a pas en turc. Mieux vaut pas de correcteur que de fausses fautes.
+            if language not in SUPPORTED:
+                raise ValueError(language)
             from spellchecker import SpellChecker
             self.checker = SpellChecker(language=language)
         except Exception:  # Bibliothèque absente : la rédaction fonctionne sans correcteur.

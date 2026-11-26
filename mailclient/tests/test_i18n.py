@@ -158,3 +158,10 @@ def test_windows_language_picks_the_matching_catalog(monkeypatch):
     for qt_language, code in ((QLocale.Spanish, 'es'), (QLocale.Turkish, 'tr'), (QLocale.French, 'fr'), (QLocale.German, 'en')):
         monkeypatch.setattr(QLocale, 'system', staticmethod(lambda qt_language=qt_language: QLocale(qt_language)))
         assert i18n.system_language() == code and i18n.resolve('auto') == code
+
+
+def test_spell_checker_only_where_the_dictionary_is_reliable():
+    """Espagnol et turc : pas de correcteur plutôt que des mots courants soulignés à tort (« gracias »)."""
+    from mailclient.ui.spelling import Speller
+    assert Speller(language='fr').available and Speller(language='en').available
+    assert not Speller(language='es').available and not Speller(language='tr').available

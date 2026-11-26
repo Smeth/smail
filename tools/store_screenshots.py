@@ -136,7 +136,7 @@ def main():
     window.toggle_theme()
     replies = dict(
         es=dict(to='Lucía Fernández <lea@example.com>', subject='Re: Reunión de lanzamiento el jueves',
-                body='Hola, Lucía:\n\nEl jueves a las 10 me viene perfecto. Prepararé la presentasión.\n\nHasta el jueves,\nCamila'),
+                body='Hola, Lucía:\n\nEl jueves a las 10 me viene perfecto. Prepararé la presentación.\n\nHasta el jueves,\nCamila'),
         tr=dict(to='Elif Yılmaz <lea@example.com>', subject='Re: Perşembe günkü başlangıç toplantısı',
                 body='Merhaba Elif,\n\nPerşembe saat 10 benim için çok uygun. Sunumu hazırlayacağım.\n\nPerşembe görüşmek üzere,\nAyşe'))
     reply = replies.get(LANG) or (dict(to='Leah Bennett <lea@example.com>', subject='Re: Kickoff meeting on Thursday',

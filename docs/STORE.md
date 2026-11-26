@@ -125,7 +125,7 @@ Sirro Mail es un cliente de correo de escritorio para Windows: sencillo, rápido
 
 Tus mensajes y ajustes se quedan en tu equipo: sin cuenta de Sirro Mail, sin servidor intermedio, sin anuncios y sin recopilación de datos. Las contraseñas se guardan en el Administrador de credenciales de Windows y la copia local de tu correo se puede cifrar.
 
-Escribe con corrector ortográfico, formato sencillo y tu firma. Los mensajes se envían en segundo plano, con opción de deshacer y envío programado. Lee tu correo por conversaciones, encuéntralo con la búsqueda avanzada y ordénalo con reglas automáticas. Sirro Mail está disponible en español, inglés, francés y turco, según el idioma de Windows.
+Escribe con formato sencillo y tu firma. Los mensajes se envían en segundo plano, con opción de deshacer y envío programado. Lee tu correo por conversaciones, encuéntralo con la búsqueda avanzada y ordénalo con reglas automáticas. Sirro Mail está disponible en español, inglés, francés y turco, según el idioma de Windows.
 
 ### Novedades de esta versión
 
@@ -136,7 +136,6 @@ Sirro Mail ya habla español y turco. Restaura un mensaje de la papelera en su c
 - Funciona con cualquier servicio de correo IMAP/SMTP; ajustes detectados a partir de tu dirección
 - Tu correo se queda en tu PC; sin recopilación de datos
 - Interfaz en español, inglés, francés o turco, según Windows
-- Corrector ortográfico en español, inglés y francés
 - Formato, firma por cuenta y adjuntos con arrastrar y soltar
 - Envío en segundo plano con opción de deshacer y envío programado
 - Vista de conversación y lista de mensajes agrupada por fecha
