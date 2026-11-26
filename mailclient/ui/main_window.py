@@ -1847,19 +1847,34 @@ class MainWindow(QMainWindow):
             self.pending_window = True
             return
         self.pending_window = False
-        account = self.displayed_account()
+        row, account = self.displayed_row()
         if self.reader.mail is None or account is None:
             return
         from mailclient.ui.message_window import MessageWindow
         window = MessageWindow(self.reader.mail, account, self.appearance.dark)
-        window.composeRequested.connect(self.compose_from)
+        junk = bool(row) and self.row_is_junk(row)  # Retenu à l’ouverture : la fenêtre garde son message.
+        window.composeRequested.connect(lambda mail, account, mode, window=window:
+                                        self.compose_from(mail, account, mode, junk, window))
         window.closed.connect(self.message_windows.discard)
         self.message_windows.add(window)
         window.show()
 
-    def compose_from(self, mail, account, mode):
+    @staticmethod
+    def confirm_junk_reply(parent, mode, junk):
+        """Répondre à un message des indésirables confirme l’adresse au spammeur : confirmation d’abord."""
+        if mode not in ('reply', 'reply_all') or not junk:
+            return True
+        return QMessageBox.warning(
+            parent, tr('Message indésirable'),
+            tr('Ce message est dans le dossier des indésirables. Répondre confirme à l’expéditeur que votre adresse '
+               'est active, et le message peut être frauduleux.\n\nRépondre quand même ?'),
+            QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) == QMessageBox.Yes
+
+    def compose_from(self, mail, account, mode, junk=False, parent=None):
         if account is None or not any(a.id == account.id for a in self.accounts):
             self.statusBar().showMessage(tr('Le compte de ce message n’existe plus.'))
+            return
+        if not self.confirm_junk_reply(parent or self, mode, junk):
             return
         window = ComposeWindow(self.service, self.accounts, account, reply_fields(mail, account, mode), parent=self, offline=self.offline.isChecked)
         self.composers.add(window)
@@ -1876,11 +1891,7 @@ class MainWindow(QMainWindow):
             if not self.reader.mail or not row:
                 self.statusBar().showMessage(tr('Sélectionnez et chargez d’abord le message.'))
                 return
-            if mode in ('reply', 'reply_all') and self.row_is_junk(row) and QMessageBox.warning(
-                    self, tr('Message indésirable'),
-                    tr('Ce message est dans le dossier des indésirables. Répondre confirme à l’expéditeur que votre adresse '
-                       'est active, et le message peut être frauduleux.\n\nRépondre quand même ?'),
-                    QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) != QMessageBox.Yes:
+            if not self.confirm_junk_reply(self, mode, self.row_is_junk(row)):
                 return
             if mode == 'forward_attachment':
                 fields = self.forward_as_attachment(row, account)

@@ -69,3 +69,21 @@ def test_junk_messages_are_recognised_for_the_reply_warning():
     fake = window([], None)
     assert MainWindow.row_is_junk(fake, dict(account=ME.id, folder='Junk'))
     assert not MainWindow.row_is_junk(fake, dict(account=ME.id, folder='Trash'))
+
+
+def test_replying_from_a_separate_window_to_junk_asks_first(monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    import mailclient.ui.main_window as main_window
+    asked, opened = [], []
+    monkeypatch.setattr(QMessageBox, 'warning', lambda *args: asked.append(args[1]) or QMessageBox.Cancel)
+    monkeypatch.setattr(main_window, 'ComposeWindow', lambda *args, **kwargs: opened.append(args) or type('Compose', (), {'show': lambda self: None})())
+    fake = SimpleNamespace(accounts=[ME], composers=set(), service=None, offline=SimpleNamespace(isChecked=lambda: False),
+                           confirm_junk_reply=MainWindow.confirm_junk_reply,
+                           statusBar=lambda: SimpleNamespace(showMessage=lambda text: None))
+    mail = Mail('Spam <spam@example.com>', 'camille@example.com', 'Gagnant !', '')
+    mail.text = 'Cliquez'
+    MainWindow.compose_from(fake, mail, ME, 'reply', junk=True)
+    assert asked == ['Message indésirable'] and opened == []  # Annulé : aucune rédaction ouverte.
+    MainWindow.compose_from(fake, mail, ME, 'forward', junk=True)  # Transférer (pour signaler) : sans question.
+    MainWindow.compose_from(fake, mail, ME, 'reply', junk=False)
+    assert len(asked) == 1 and len(opened) == 2
