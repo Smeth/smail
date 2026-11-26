@@ -108,7 +108,7 @@ def test_backup_and_restore_from_the_file_menu(tmp_path, monkeypatch):
     from mailclient.tests.test_ui import APP, process_until
     from mailclient.ui.main_window import MainWindow
     old, account = filled(tmp_path)
-    target = tmp_path / 'sauvegarde.smailbackup'
+    target = tmp_path / 'sauvegarde.sirrobackup'
     window = MainWindow(old, old.secrets, TLSPolicy(old), auto_load=False)
     monkeypatch.setattr(window, 'ask_password', lambda *args: PASSWORD)
     monkeypatch.setattr(QFileDialog, 'getSaveFileName', lambda *args, **kwargs: (str(tmp_path / 'sauvegarde'), ''))
@@ -121,7 +121,8 @@ def test_backup_and_restore_from_the_file_menu(tmp_path, monkeypatch):
     new = Database(tmp_path / 'nouveau-pc.db', Vault())
     fresh = MainWindow(new, new.secrets, TLSPolicy(new), auto_load=False)
     asked = []
-    monkeypatch.setattr(QFileDialog, 'getOpenFileName', lambda *args, **kwargs: (str(target), ''))
+    old_name = target.rename(tmp_path / 'ancienne.smailbackup')  # Sauvegarde faite avant le renommage : acceptée.
+    monkeypatch.setattr(QFileDialog, 'getOpenFileName', lambda *args, **kwargs: (str(old_name), ''))
     monkeypatch.setattr(fresh, 'ask_password', lambda *args: PASSWORD)
     monkeypatch.setattr(QMessageBox, 'question', lambda *args: asked.append(args[2]) or QMessageBox.Yes)
     monkeypatch.setattr(QMessageBox, 'information', lambda *args: asked.append(args[2]))

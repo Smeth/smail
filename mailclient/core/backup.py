@@ -5,7 +5,7 @@ sauvegarde contient tout le reste : comptes (sans mot de passe), préférences, 
 d’expéditeurs, contacts, brouillons et copies envoyées gardés sur ce PC, envois programmés, messages reportés et
 exceptions de certificat.
 
-Fichier « .smailbackup » : « SMAILBK1 », sel, puis les données compressées et chiffrées (Fernet : AES-128-CBC et
+Fichier « .sirrobackup » (anciennement « .smailbackup », toujours accepté) : « SMAILBK1 », sel, puis les données compressées et chiffrées (Fernet : AES-128-CBC et
 HMAC-SHA256) avec une clé dérivée du mot de passe par scrypt. Sans le mot de passe, le fichier est illisible ; un
 fichier modifié est refusé. Les mots de passe des comptes et les jetons OAuth n’y figurent jamais : ils restent dans
 le Gestionnaire d’identifiants de Windows et sont redemandés après une restauration.
@@ -25,7 +25,8 @@ from mailclient.i18n import tr
 
 MAGIC = b'SMAILBK1'
 FORMAT = 1
-SUFFIX = '.smailbackup'
+SUFFIX = '.sirrobackup'
+OLD_SUFFIX = '.smailbackup'  # Sauvegardes faites avant le renommage.
 MIN_PASSWORD = 8
 # Données propres à ce PC (le cache des messages, retéléchargeable, n’est pas sauvegardé).
 KINDS = ('draft', 'sent-copy', 'outbox', 'filters', 'signature', 'contacts', 'snooze')

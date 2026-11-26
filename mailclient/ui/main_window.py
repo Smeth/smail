@@ -99,7 +99,7 @@ class MainWindow(QMainWindow):
         self.command_button.clicked.connect(self.open_palette)
         self.command_button.hide()  # Palette toujours accessible : Ctrl+K ou menu Affichage.
         toolbar.addWidget(self.refresh)
-        self.settings_button = Button('',self.appearance,'settings-2',tooltip=tr('Paramètres'))
+        self.settings_button = Button('',self.appearance,'settings-2',tooltip=tr('Préférences'))
         self.settings_button.clicked.connect(lambda: self.preferences())
         toolbar.addWidget(self.settings_button)
         self.theme_button = Button('',self.appearance,'moon',tooltip=tr('Passer au thème sombre (Ctrl+Maj+L)'))
@@ -328,6 +328,7 @@ class MainWindow(QMainWindow):
         action(tr('Archiver'), lambda: self.move('archive'), needs_message=True, icon_name='archive')
         action(tr('Reporter…'), self.snooze, 'Ctrl+Shift+Z', True, icon_name='alarm-clock')
         action(tr('Supprimer'), lambda: self.move('trash'), 'Delete', True, icon_name='trash-2')
+        self.restore_action = action(tr('Restaurer'), self.restore_from_trash, needs_message=True, icon_name='inbox')
         actions.addSeparator()
         junk_menu = actions.addMenu(tr('Courrier indésirable'))
         action(tr('Signaler comme spam'), lambda: self.report_junk(), 'Ctrl+Shift+J', True, menu=junk_menu, icon_name='shield-alert')
@@ -927,6 +928,18 @@ class MainWindow(QMainWindow):
         self.table.selectionModel().select(selection, QItemSelectionModel.ClearAndSelect)
         self.table.setFocus()
 
+    def select_near(self, index):
+        """Sélectionne le message visible à cette position, sinon le plus proche au-dessus (fin de liste)."""
+        def usable(row):
+            item = self.table.item(row)
+            return item is not None and not item.isHidden() and not item.data(COLLAPSED_ROLE) \
+                and isinstance(item.data(Qt.UserRole), MessageRow)
+        count = self.table.count()
+        for row in [*range(max(0, index), count), *range(min(index, count) - 1, -1, -1)]:
+            if usable(row):
+                self.table.setCurrentRow(row)
+                return
+
     def clear_selection(self):
         current = self.table.currentItem()
         self.table.clearSelection()
@@ -945,6 +958,9 @@ class MainWindow(QMainWindow):
         # « Ce n’est pas un spam » n’a de sens que dans le dossier des indésirables.
         self.not_junk_action.setEnabled(self.not_junk_action.isEnabled() and current is not None and self.is_special(*current, 'junk'))
         self.edit_draft_action.setEnabled(self.edit_draft_action.isEnabled() and self.in_drafts())
+        in_trash = current is not None and self.is_special(*current, 'trash')
+        self.restore_action.setVisible(in_trash)
+        self.restore_action.setEnabled(self.restore_action.isEnabled() and in_trash)
         self.folder_actions['create'].setEnabled(online and self.account() is not None)
         editable = current is not None and current[0].upper() != 'INBOX' and current[1] not in self.PROTECTED
         self.folder_actions['rename'].setEnabled(online and editable)
@@ -1206,8 +1222,9 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(tr('Messages plus anciens indisponibles : ') + message)
         self.runner.run(lambda: fetch(page), done, failed)
 
-    def load_messages(self, cache_only=False):
-        """Recharge la liste ; après une action, garde la profondeur déjà chargée (self.page)."""
+    def load_messages(self, cache_only=False, reselect=None):
+        """Recharge la liste ; après une action, garde la profondeur déjà chargée (self.page). reselect : position
+        du message retiré de la liste, pour sélectionner celui qui l’a remplacé."""
         index = self.folders.currentRow()
         if self.busy or self.quitting or index < 0:
             return
@@ -1260,6 +1277,8 @@ class MainWindow(QMainWindow):
             if not self.rows and result['offline'] and self.total:
                 self.empty_title.setText(tr('Page non téléchargée'))
                 self.empty_description.setText(self.cache_status.text())
+            if reselect is not None:
+                self.select_near(reselect)
             QTimer.singleShot(0, self, lambda: self.maybe_load_more(auto=True))
         if all_folders:
             offline = self.offline.isChecked() or cache_only
@@ -1552,13 +1571,15 @@ class MainWindow(QMainWindow):
         if all(step in ('read', 'unread', 'star', 'unstar') for _, _, step, _ in plan):
             self.change_state(plan)
             return
+        positions = [self.table.row(item) for item in self.table.selectedItems()]
+        leaving = any(step in ('move', 'delete') for _, _, step, _ in plan) and positions
         self.set_busy(True)
         def operation():
             for account, group, step, destination in plan:
                 self.service.action(account, group, step, destination)
         def done(_):
             self.set_busy(False)
-            self.load_messages()
+            self.load_messages(reselect=min(positions) if leaving else None)
             moves = [(account, group, destination) for account, group, step, destination in plan if step == 'move']
             if moves:
                 count = sum(len(group) for _, group, _ in moves)
@@ -1690,12 +1711,54 @@ class MainWindow(QMainWindow):
                     return
                 target = choices[labels.index(choice)][0]
             plan.append((account, group, 'move', target))
+            if kind == 'trash':
+                self.remember_trash_origin(account, group)
         count = len(rows)
         subject = tr('ce message') if count == 1 else tr('ces {count} messages').format(count=count)
         if any(step == 'delete' for _,_,step,_ in plan):
             if QMessageBox.warning(self, tr('Supprimer définitivement'), tr('Supprimer définitivement {subject} de la corbeille ?\n\nCette action est irréversible.').format(subject=subject),
                                    QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) != QMessageBox.Yes:
                 return
+        self.mutate(None, plan=plan)
+
+    TRASH_MEMORY = 2000  # Messages dont le dossier d’origine est retenu, par compte.
+
+    def remember_trash_origin(self, account, rows):
+        """Dossier d’origine des messages mis à la corbeille (par Message-ID : l’UID change au déplacement),
+        pour que « Restaurer » les y remette. Gardé sur ce PC seulement."""
+        origins = dict(self.database.cache_get('trash-origin', account.id, {}) or {})
+        for row in rows:
+            if row.get('message_id'):
+                origins.pop(row['message_id'], None)
+                origins[row['message_id']] = row['folder']
+        self.database.cache_put('trash-origin', account.id, dict(list(origins.items())[-self.TRASH_MEMORY:]), account.id)
+
+    def restore_from_trash(self):
+        """Corbeille › Restaurer : chaque message revient dans le dossier d’où il a été supprimé ; s’il n’est pas
+        connu (supprimé depuis un autre appareil) ou n’existe plus, dans la boîte de réception."""
+        rows = self.selected_rows()
+        current = self.current_folder()
+        if self.busy or not rows or current is None or not self.is_special(*current, 'trash'):
+            return
+        groups = {}
+        for row in rows:
+            groups.setdefault(row['account'], []).append(row)
+        plan = []
+        for group in groups.values():
+            account = self.row_account(group[0])
+            if account is None:
+                self.statusBar().showMessage(tr('Le compte de ce message n’existe plus. Actualisez.'))
+                return
+            names = {name for name, _ in self.database.cache_get('folders', account.id, []) or []}
+            origins = self.database.cache_get('trash-origin', account.id, {}) or {}
+            inbox = next((name for name in names if name.upper() == 'INBOX'), 'INBOX')
+            targets = {}
+            for row in group:
+                target = origins.get(row.get('message_id', ''))
+                if not target or target not in names or target == row['folder']:
+                    target = inbox
+                targets.setdefault(target, []).append(row)
+            plan += [(account, items, 'move', target) for target, items in targets.items()]
         self.mutate(None, plan=plan)
 
     def eventFilter(self, watched, event):
@@ -1750,6 +1813,11 @@ class MainWindow(QMainWindow):
         if self.in_drafts() and not self.busy and not self.quitting:
             self.load_messages()
 
+    def row_is_junk(self, row):
+        folders = self.database.cache_get('folders', row.get('account'), []) or []
+        label = next((label for name, label in folders if name == row.get('folder')), row.get('folder', ''))
+        return self.is_special(row.get('folder', ''), label, 'junk')
+
     def in_drafts(self):
         current = self.current_folder()
         return current is not None and self.is_special(*current, 'drafts')
@@ -1763,7 +1831,7 @@ class MainWindow(QMainWindow):
             return
         from mailclient.core.quote import quote_fragment
         from mailclient.ui.rich_text import clean_qt_html
-        fields = dict(to=mail.recipients, cc=mail.cc, bcc='', subject=mail.subject, body=mail.text or '',
+        fields = dict(mode='draft', to=mail.recipients, cc=mail.cc, bcc='', subject=mail.subject, body=mail.text or '',
                       qt_html=clean_qt_html(quote_fragment(mail)) if (mail.html or '').strip() else '',
                       attachments=[attachment for attachment in mail.attachments if not attachment.cid],
                       server_draft={key: row.get(key) for key in ('account', 'folder', 'uid', 'uidvalidity', 'server')})
@@ -1808,6 +1876,12 @@ class MainWindow(QMainWindow):
             if not self.reader.mail or not row:
                 self.statusBar().showMessage(tr('Sélectionnez et chargez d’abord le message.'))
                 return
+            if mode in ('reply', 'reply_all') and self.row_is_junk(row) and QMessageBox.warning(
+                    self, tr('Message indésirable'),
+                    tr('Ce message est dans le dossier des indésirables. Répondre confirme à l’expéditeur que votre adresse '
+                       'est active, et le message peut être frauduleux.\n\nRépondre quand même ?'),
+                    QMessageBox.Yes | QMessageBox.Cancel, QMessageBox.Cancel) != QMessageBox.Yes:
+                return
             if mode == 'forward_attachment':
                 fields = self.forward_as_attachment(row, account)
                 if fields is None:
@@ -1843,7 +1917,7 @@ class MainWindow(QMainWindow):
         return value if ok else None
 
     def backup_data(self):
-        """Fichier .smailbackup chiffré : comptes (sans mot de passe), réglages et données gardées sur ce PC."""
+        """Fichier .sirrobackup chiffré : comptes (sans mot de passe), réglages et données gardées sur ce PC."""
         from datetime import date
         from mailclient.core import backup
         if self.busy:
@@ -1860,10 +1934,10 @@ class MainWindow(QMainWindow):
             return
         name = tr('SirroMail-sauvegarde') + f'-{date.today().isoformat()}{backup.SUFFIX}'
         path, _ = QFileDialog.getSaveFileName(self, tr('Sauvegarder les comptes et réglages'), name,
-                                              tr('Sauvegarde Sirro Mail (*.smailbackup)'))
+                                              tr('Sauvegarde Sirro Mail (*.sirrobackup)'))
         if not path:
             return
-        if not path.lower().endswith(backup.SUFFIX):
+        if not path.lower().endswith((backup.SUFFIX, backup.OLD_SUFFIX)):
             path += backup.SUFFIX
         self.set_busy(True)
         def operation():
@@ -1883,7 +1957,7 @@ class MainWindow(QMainWindow):
         from mailclient.core import backup
         if self.busy:
             return
-        path, _ = QFileDialog.getOpenFileName(self, tr('Restaurer une sauvegarde'), '', tr('Sauvegarde Sirro Mail (*.smailbackup)'))
+        path, _ = QFileDialog.getOpenFileName(self, tr('Restaurer une sauvegarde'), '', tr('Sauvegarde Sirro Mail (*.sirrobackup *.smailbackup)'))
         if not path:
             return
         password = self.ask_password(tr('Restaurer une sauvegarde'), tr('Mot de passe de la sauvegarde :'))
@@ -2325,6 +2399,10 @@ class MainWindow(QMainWindow):
         if current and current.isHidden():
             self.table.setCurrentRow(-1)
             self.reader.clear()
+        if not visible and self.table.count() and value in ('Non lus', 'Pièces jointes'):
+            self.empty_title.setText(tr('Aucun message non lu') if value == 'Non lus' else tr('Aucun message avec pièce jointe'))
+            self.empty_description.setText(tr('Le filtre « {filter} » masque les {count} messages chargés. Choisissez « Tous » pour les voir.')
+                                           .format(filter=tr(value), count=self.table.count()))
         if not self.busy:
             self.list_stack.setCurrentIndex(0 if visible else 2)
         if value != 'Tous':

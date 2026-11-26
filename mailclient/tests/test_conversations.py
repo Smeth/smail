@@ -130,7 +130,7 @@ def test_main_window_conversation_flow(tmp_path, monkeypatch):
     # Archiver agit sur toute la conversation, en une commande.
     window.move('archive')
     assert process_until(lambda: not window.busy and calls)
-    assert calls[-1] == ('12,10', 'move', 'Archive')
+    assert ('12,10', 'move', 'Archive') in calls  # Puis le message suivant s’ouvre (marqué comme lu).
     # Sans regroupement : une ligne par message, pas de bandeau.
     window.conversation_action.setChecked(False)
     assert window.table.count() == 3 and not db.setting('conversation_view')

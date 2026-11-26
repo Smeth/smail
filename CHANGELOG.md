@@ -10,6 +10,9 @@ Smail devient **Sirro Mail** (*sır* : « le secret », en turc). Vos comptes, r
 - Sécurité : dans la citation d’une réponse, l’aperçu, l’impression et le lecteur, un message piégé ne peut plus glisser un attribut HTML par son texte (fuite de l’empreinte du mot de passe Windows, image espion dans vos réponses) ; aucun document affiché ne charge plus de fichier local ni de partage réseau. Un en-tête « De » malformé ne rend plus un dossier illisible. Une sauvegarde fabriquée par un tiers ne peut plus détourner un compte existant vers un autre serveur, ni accepter un certificat, ni programmer un envoi ou effacer un message. L’annulation d’un déplacement ne reprend plus que le message concerné. Le désinstalleur Chocolatey ne lance plus que celui de Sirro Mail.
 - Vue conversation : Répondre, Transférer et « Modifier le brouillon » portent sur le message affiché du fil.
 - Plus de message d’erreur après un déplacement, un archivage ou une suppression ; plus de brouillon vide enregistré en fermant une rédaction intacte ; la liste des Brouillons se met à jour après la modification d’un brouillon du serveur.
+- Corbeille : « Restaurer » (menu Message, clic droit) remet chaque message dans le dossier d’où il a été supprimé, sinon dans la réception.
+- Répondre à un de vos messages (Envoyés) s’adresse à ses destinataires, et non plus à vous-même ; répondre à un message des indésirables demande confirmation.
+- Après un déplacement, un archivage ou une suppression, le message suivant s’affiche ; un filtre sans résultat l’explique ; un brouillon du serveur repris s’intitule « Brouillon » ; « Préférences » partout ; sauvegardes en « .sirrobackup » (les « .smailbackup » restent acceptées).
 - Aperçu « Comme Windows » correct dans les Préférences ; une nouvelle règle ne propose plus « Brouillons » d’office ; textes anglais complétés (« Me », « (No subject) », dossiers des conversations) ; bouton « … » du lecteur entier à 150 %.
 
 ## 1.5.0 — 2026-11-25

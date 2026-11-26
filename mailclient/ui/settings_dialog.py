@@ -21,12 +21,12 @@ class SettingsDialog(QDialog):
         self.previous = {name:getattr(self.appearance_theme,name) for name in
                          ('variant','dark','density','accent_name','custom_accent','reduced_motion')}
         self.setWindowTitle(tr('Préférences de Sirro Mail'))
-        theme, outer, layout = dialog_layout(self,tr('Paramètres'),tr('Une apparence à votre mesure. Des choix de sécurité explicites.'),(1000,800))
+        theme, outer, layout = dialog_layout(self,tr('Préférences'),tr('Une apparence à votre mesure. Des choix de sécurité explicites.'),(1000,800))
         row = QHBoxLayout()
         self.nav = QListWidget()
         self.nav.setObjectName('SettingsNav')
         self.nav.setFixedWidth(190)
-        self.nav.setAccessibleName(tr('Catégories des paramètres'))
+        self.nav.setAccessibleName(tr('Catégories des préférences'))
         self.nav.addItems([tr(page) for page in self.PAGES])  # Pages identifiées en français.
         self.pages = QStackedWidget()
         from mailclient.ui.rules_dialog import FiltersPage

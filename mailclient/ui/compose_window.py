@@ -48,7 +48,10 @@ def reply_fields(mail, account, mode):
         pairs = getaddresses([mail.reply_to or mail.sender])
         to = ', '.join(display_address(pair) for pair in pairs if pair[1].casefold() != account.email.casefold())
         if not to:
-            to = mail.reply_to or mail.sender
+            # Message envoyé par soi-même (dossier Envoyés) : on relance ses destinataires, comme Outlook et Gmail.
+            own = [display_address(pair) for pair in getaddresses([mail.recipients])
+                   if pair[1] and pair[1].casefold() != account.email.casefold()]
+            to = ', '.join(own) or mail.reply_to or mail.sender
         if mode == 'reply_all':
             seen = {account.email.casefold(), *(address.casefold() for _, address in getaddresses([to]))}
             extra = []
@@ -113,7 +116,8 @@ class ComposeWindow(QDialog):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(16,16,16,12)
         outer.setSpacing(10)
-        heading = {'reply': tr('Répondre'), 'reply_all': tr('Répondre à tous'), 'forward': tr('Transférer')}.get(
+        heading = {'reply': tr('Répondre'), 'reply_all': tr('Répondre à tous'), 'forward': tr('Transférer'),
+                   'draft': tr('Brouillon')}.get(
             (fields or {}).get('mode'), tr('Brouillon') if draft else tr('Nouveau message'))
         outer.addWidget(label(heading, 'MessageTitle'))
         content = Card('ComposeCard', 14)
