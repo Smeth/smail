@@ -22,7 +22,7 @@ version_info = VSVersionInfo(
 from PyInstaller.utils.hooks import collect_data_files
 # Base des fuseaux horaires (invitations de calendrier) : Windows n’en fournit pas à Python.
 tz_datas = collect_data_files('tzdata')
-spell_datas = collect_data_files('spellchecker', includes=['resources/fr.json.gz', 'resources/en.json.gz'])  # Langues de Smail.
+spell_datas = collect_data_files('spellchecker', includes=['resources/fr.json.gz', 'resources/en.json.gz', 'resources/es.json.gz'])  # Langues de Smail.
 a = Analysis([str(root / 'mailclient' / 'main.py')], pathex=[str(root)],
              binaries=[], datas=[
                  (str(root / 'mailclient' / 'ui' / 'styles'), 'mailclient/ui/styles'),

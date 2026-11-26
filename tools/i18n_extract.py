@@ -1,8 +1,8 @@
 """Textes à traduire de Smail : tout ce qui passe par tr() ou N_(), plus quelques valeurs affichées traduites.
 
-    python tools/i18n_extract.py            # liste les textes sans traduction anglaise
-    python tools/i18n_extract.py --update   # les ajoute à mailclient/i18n/en.json (valeur vide, à traduire)
-                                            # et retire les traductions devenues inutiles
+    python tools/i18n_extract.py            # liste les textes sans traduction (anglais, espagnol, turc)
+    python tools/i18n_extract.py --update   # les ajoute aux catalogues mailclient/i18n/<langue>.json (valeur
+                                            # vide, à traduire) et retire les traductions devenues inutiles
 
 Le français est la clé : modifier un texte dans le code crée une nouvelle clé à traduire. Le test
 test_i18n vérifie qu’il ne reste aucune clé sans traduction.
@@ -14,7 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / 'mailclient'
-CATALOG = PACKAGE / 'i18n' / 'en.json'
+CATALOG = PACKAGE / 'i18n' / 'en.json'  # Référence : l’anglais.
+CATALOG_LANGUAGES = ('en', 'es', 'tr')
 
 
 def literal(node):
@@ -60,17 +61,19 @@ def texts() -> set:
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Console Windows.
     wanted = texts()
-    catalog = json.loads(CATALOG.read_text(encoding='utf-8')) if CATALOG.exists() else {}
-    missing = sorted(text for text in wanted if not catalog.get(text))
-    unused = sorted(set(catalog) - wanted)
-    if '--update' in sys.argv:
-        merged = {text: catalog.get(text, '') for text in sorted(wanted)}
-        CATALOG.write_text(json.dumps(merged, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-        print(f'{len(merged)} textes ; {len(missing)} à traduire ; {len(unused)} retirés.')
-    else:
-        for text in missing:
-            print(repr(text))
-        print(f'{len(missing)} sans traduction, {len(unused)} inutilisés, {len(wanted)} au total.')
+    for language in CATALOG_LANGUAGES:
+        path = PACKAGE / 'i18n' / f'{language}.json'
+        catalog = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
+        missing = sorted(text for text in wanted if not catalog.get(text))
+        unused = sorted(set(catalog) - wanted)
+        if '--update' in sys.argv:
+            merged = {text: catalog.get(text, '') for text in sorted(wanted)}
+            path.write_text(json.dumps(merged, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+            print(f'{language} : {len(merged)} textes ; {len(missing)} à traduire ; {len(unused)} retirés.')
+        else:
+            for text in missing:
+                print(language, repr(text))
+            print(f'{language} : {len(missing)} sans traduction, {len(unused)} inutilisés, {len(wanted)} au total.')
 
 
 if __name__ == '__main__':

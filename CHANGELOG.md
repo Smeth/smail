@@ -2,7 +2,9 @@
 
 ## Non publié
 
-Smail devient **Sirro Mail** (*sır* : « le secret », en turc). Vos comptes, réglages et messages restent en place : seul le nom affiché change.
+Smail devient **Sirro Mail** (*sır* : « le secret », en turc), et parle désormais **espagnol et turc**. Vos comptes, réglages et messages restent en place : seul le nom affiché change.
+
+- Interface en espagnol et en turc (Préférences › Général, ou automatiquement selon la langue de Windows), installateur dans ces deux langues ; correcteur d’orthographe espagnol (pas de dictionnaire turc disponible).
 
 - Nouveau nom dans toute l’application, l’installateur (menu Démarrer, Applications installées, messagerie par défaut) et la documentation ; les anciens raccourcis « Smail » sont remplacés à la mise à jour.
 - « À propos » : développé par Smeth-Dev ; éditeur Smeth-Dev dans l’installateur et les propriétés de l’exécutable.

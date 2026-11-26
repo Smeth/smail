@@ -1,4 +1,5 @@
-"""Version anglaise : catalogue complet et cohérent, choix de la langue, interface réellement traduite."""
+"""Versions anglaise, espagnole et turque : catalogues complets et cohérents, choix de la langue, interface
+réellement traduite."""
 import json
 import os
 import re
@@ -11,7 +12,9 @@ import pytest
 from mailclient import i18n
 
 ROOT = Path(__file__).resolve().parents[2]
-CATALOG = json.loads((ROOT / 'mailclient' / 'i18n' / 'en.json').read_text(encoding='utf-8'))
+CATALOGS = {language: json.loads((ROOT / 'mailclient' / 'i18n' / f'{language}.json').read_text(encoding='utf-8'))
+            for language in ('en', 'es', 'tr')}
+CATALOG = CATALOGS['en']
 PLACEHOLDER = re.compile(r'\{(\w*)[^{}]*\}')  # Nom seulement : le format d’une date peut changer (%m/%d).
 
 
@@ -22,15 +25,17 @@ def english():
     i18n.set_language('fr')
 
 
-def test_every_displayed_text_has_an_english_translation():
+@pytest.mark.parametrize('language', sorted(CATALOGS))
+def test_every_displayed_text_has_a_translation(language):
     sys.path.insert(0, str(ROOT / 'tools'))
     from i18n_extract import texts
-    missing = sorted(text for text in texts() if not CATALOG.get(text))
+    missing = sorted(text for text in texts() if not CATALOGS[language].get(text))
     assert not missing, f'{len(missing)} textes sans traduction (python tools/i18n_extract.py --update) : {missing[:10]}'
 
 
-def test_translations_keep_their_placeholders_and_shape():
-    for french, english in CATALOG.items():
+@pytest.mark.parametrize('language', sorted(CATALOGS))
+def test_translations_keep_their_placeholders_and_shape(language):
+    for french, english in CATALOGS[language].items():  # « english » : la traduction, quelle que soit la langue.
         # L’anglais peut se passer d’une variable (accord du pluriel français), jamais en inventer une.
         assert set(PLACEHOLDER.findall(english)) <= set(PLACEHOLDER.findall(french)), french
         assert set(PLACEHOLDER.findall(french)) - set(PLACEHOLDER.findall(english)) <= {'valeur', 'valeur2'}, french  # Accords du français.
@@ -43,12 +48,14 @@ def test_translations_keep_their_placeholders_and_shape():
         assert french.endswith(('…',)) <= english.endswith(('…',)), french
 
 
-def test_uncertain_send_is_still_recognised_in_english():
+@pytest.mark.parametrize('language', sorted(CATALOGS))
+def test_uncertain_send_is_still_recognised_once_translated(language):
     """compose_window reconnaît un envoi non confirmé par le début du message : il doit être le même traduit."""
+    catalog = CATALOGS[language]
     prefix = 'Le serveur d’envoi n’a pas confirmé'
-    sentences = [key for key in CATALOG if key.startswith(prefix) and key != prefix]
-    assert sentences and prefix in CATALOG
-    assert all(CATALOG[key].startswith(CATALOG[prefix]) for key in sentences)
+    sentences = [key for key in catalog if key.startswith(prefix) and key != prefix]
+    assert sentences and prefix in catalog
+    assert all(catalog[key].startswith(catalog[prefix]) for key in sentences)
 
 
 def test_french_is_the_default_and_english_translates(english):
@@ -80,7 +87,8 @@ def test_language_setting_in_preferences(tmp_path):
     db = Database(tmp_path / 'settings.db')
     db.set_setting('language', 'en')
     dialog = SettingsDialog(db)
-    assert [dialog.language.itemData(i) for i in range(dialog.language.count())] == ['auto', 'fr', 'en']
+    assert [dialog.language.itemData(i) for i in range(dialog.language.count())] == ['auto', 'fr', 'en', 'es', 'tr']
+    assert dialog.language.itemText(3) == 'Español' and dialog.language.itemText(4) == 'Türkçe'
     assert dialog.language.currentData() == 'en' and dialog.language.itemText(2) == 'English'
     from shiboken6 import delete
     delete(dialog)
@@ -131,3 +139,22 @@ def test_the_interface_is_in_english(tmp_path):
     # Libellés venant de listes (« Objet », « Cci ») : longtemps oubliés par la conversion.
     assert {'Subject', 'Bcc', 'Send'} <= set(shown['compose']) and not {'Objet', 'Cci', 'Envoyer'} & set(shown['compose'])
     assert 'Archive' in shown['reader'] and 'Archiver' not in shown['reader']
+
+
+@pytest.mark.parametrize('language, inbox, moved', [('es', 'Bandeja de entrada', '3 mensajes movidos'),
+                                                    ('tr', 'Gelen Kutusu', '3 ileti')])
+def test_spanish_and_turkish_translate(language, inbox, moved):
+    from mailclient.ui.view_models import count
+    try:
+        assert i18n.set_language(language) == language
+        assert i18n.tr('Boîte de réception') == inbox
+        assert count(3, 'message déplacé', 'messages déplacés').startswith(moved)
+    finally:
+        i18n.set_language('fr')
+
+
+def test_windows_language_picks_the_matching_catalog(monkeypatch):
+    from PySide6.QtCore import QLocale
+    for qt_language, code in ((QLocale.Spanish, 'es'), (QLocale.Turkish, 'tr'), (QLocale.French, 'fr'), (QLocale.German, 'en')):
+        monkeypatch.setattr(QLocale, 'system', staticmethod(lambda qt_language=qt_language: QLocale(qt_language)))
+        assert i18n.system_language() == code and i18n.resolve('auto') == code

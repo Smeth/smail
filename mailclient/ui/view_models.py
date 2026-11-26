@@ -145,7 +145,7 @@ def human_size(size: int) -> str:
     from mailclient.i18n import current, tr
     text = tr('{valeur:.1f} Mo').format(valeur=size / 1048576) if size >= 1048576 else \
         tr('{valeur:.1f} Ko').format(valeur=max(size, 1) / 1024)
-    return text.replace('.', ',') if current() == 'fr' else text
+    return text.replace('.', ',') if current() in ('fr', 'es', 'tr') else text  # Virgule décimale.
 
 
 MONTHS = (N_('Janvier'), N_('Février'), N_('Mars'), N_('Avril'), N_('Mai'), N_('Juin'), N_('Juillet'), N_('Août'),

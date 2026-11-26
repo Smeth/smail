@@ -41,8 +41,9 @@ def reply_fields(mail, account, mode):
     text = mail.text or bleach.clean(mail.html, tags=set(), strip=True)
     quoted = '\n'.join('> ' + line for line in text.splitlines())
     prefix = tr('Tr: ') if mode == 'forward' else 'Re: '
-    known = ('tr:', 'fwd:', 'fw:', 'trans:') if mode == 'forward' else ('re:', 'réf:', 'ref:')
-    subject = mail.subject if mail.subject.lower().startswith(known) else prefix + mail.subject
+    known = ('tr:', 'fwd:', 'fw:', 'trans:', 'rv:', 'ilt:', 'i̇lt:') if mode == 'forward' else ('re:', 'réf:', 'ref:', 'ynt:')
+    known += (prefix.strip().casefold(),)
+    subject = mail.subject if mail.subject.casefold().startswith(known) else prefix + mail.subject
     to, cc = '', ''
     if mode != 'forward':
         pairs = getaddresses([mail.reply_to or mail.sender])

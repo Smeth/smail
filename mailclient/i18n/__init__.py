@@ -1,15 +1,19 @@
-"""Langue de l’interface : français (langue du code) ou anglais.
+"""Langue de l’interface : français (langue du code), anglais, espagnol ou turc.
 
-Chaque texte affiché passe par tr() : le français est la clé, la traduction vient de mailclient/i18n/en.json.
+Chaque texte affiché passe par tr() : le français est la clé, la traduction vient de mailclient/i18n/<langue>.json
+(en.json, es.json, tr.json).
 Les noms internes (filtres, dossiers spéciaux, réglages) ne sont jamais traduits : seulement leur affichage.
 
 La langue est choisie au démarrage, avant la construction de l’interface (setup) : « auto » suit la langue de
-Windows (français si Windows est en français, anglais sinon) ; changer de langue s’applique au redémarrage."""
+Windows (français, espagnol ou turc si Windows l’est, anglais sinon) ; changer de langue s’applique au redémarrage."""
 import json
 import sqlite3
 from pathlib import Path
 
-LANGUAGES = {'auto': 'Automatique (langue de Windows)', 'fr': 'Français', 'en': 'English'}
+# Chaque langue est affichée dans sa propre langue (on la reconnaît même sans comprendre l’interface actuelle).
+LANGUAGES = {'auto': 'Automatique (langue de Windows)', 'fr': 'Français', 'en': 'English', 'es': 'Español',
+             'tr': 'Türkçe'}
+TRANSLATED = ('en', 'es', 'tr')  # Langues avec un catalogue (le français est la langue du code).
 CATALOGS = Path(__file__).resolve().parent
 _current = 'fr'
 _catalog: dict = {}
@@ -51,11 +55,11 @@ def display_group(key: str) -> str:
 
 def system_language() -> str:
     from PySide6.QtCore import QLocale
-    return 'fr' if QLocale.system().language() == QLocale.French else 'en'
+    return {QLocale.French: 'fr', QLocale.Spanish: 'es', QLocale.Turkish: 'tr'}.get(QLocale.system().language(), 'en')
 
 
 def resolve(choice: str | None) -> str:
-    return choice if choice in ('fr', 'en') else system_language()
+    return choice if choice in LANGUAGES and choice != 'auto' else system_language()
 
 
 def stored_choice(database_path: Path) -> str:
@@ -89,4 +93,4 @@ def install_qt_translations(app) -> None:
     if translator.load(QLocale(_current), 'qtbase', '_', QLibraryInfo.path(QLibraryInfo.TranslationsPath)):
         app.installTranslator(translator)
         app.smail_qt_translator = translator  # Gardé en vie avec l’application.
-    QLocale.setDefault(QLocale(QLocale.French if _current == 'fr' else QLocale.English))
+    QLocale.setDefault(QLocale({'fr': QLocale.French, 'es': QLocale.Spanish, 'tr': QLocale.Turkish}.get(_current, QLocale.English)))

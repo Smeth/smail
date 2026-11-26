@@ -115,6 +115,87 @@ Sirro Mail now speaks English: the language follows Windows, or can be chosen in
 
 runFullTrust justification (if asked): “Classic Win32 desktop application (Qt interface, Qt WebEngine message renderer, access to Windows Credential Manager) packaged as MSIX for the Store.”
 
+## Fiche en espagnol (español (España))
+
+Mêmes propriétés, prix et classification ; captures : `python tools/store_screenshots.py --lang es` (dossier `dist/store/es`).
+
+### Descripción
+
+Sirro Mail es un cliente de correo de escritorio para Windows: sencillo, rápido y respetuoso con tu privacidad. Funciona con cualquier servicio de correo IMAP/SMTP: tu proveedor de alojamiento, Gmail, Outlook.com, Yahoo, iCloud…
+
+Tus mensajes y ajustes se quedan en tu equipo: sin cuenta de Sirro Mail, sin servidor intermedio, sin anuncios y sin recopilación de datos. Las contraseñas se guardan en el Administrador de credenciales de Windows y la copia local de tu correo se puede cifrar.
+
+Escribe con corrector ortográfico, formato sencillo y tu firma. Los mensajes se envían en segundo plano, con opción de deshacer y envío programado. Lee tu correo por conversaciones, encuéntralo con la búsqueda avanzada y ordénalo con reglas automáticas. Sirro Mail está disponible en español, inglés, francés y turco, según el idioma de Windows.
+
+### Novedades de esta versión
+
+Sirro Mail ya habla español y turco. Restaura un mensaje de la papelera en su carpeta de origen, y las respuestas a tus propios mensajes van a sus destinatarios.
+
+### Características del producto (una por línea, 20 como máximo)
+
+- Funciona con cualquier servicio de correo IMAP/SMTP; ajustes detectados a partir de tu dirección
+- Tu correo se queda en tu PC; sin recopilación de datos
+- Interfaz en español, inglés, francés o turco, según Windows
+- Corrector ortográfico en español, inglés y francés
+- Formato, firma por cuenta y adjuntos con arrastrar y soltar
+- Envío en segundo plano con opción de deshacer y envío programado
+- Vista de conversación y lista de mensajes agrupada por fecha
+- Búsqueda avanzada: remitente, asunto, adjuntos, fechas
+- Reglas de clasificación, filtro de correo no deseado y baja con un clic
+- Modo sin conexión y recepción instantánea del correo nuevo
+- Copia de seguridad cifrada de tus cuentas y ajustes
+- Tema claro u oscuro, tres estilos y tres densidades
+- Imágenes remotas bloqueadas por defecto, certificados verificados
+- Enlaces «mailto:»: Sirro Mail puede ser tu aplicación de correo predeterminada
+
+### Palabras clave de búsqueda (7 como máximo)
+
+`correo`, `correo electrónico`, `cliente de correo`, `IMAP`, `email`, `Gmail`, `Outlook`
+
+### Derechos de autor
+
+© 2026 Smeth-Dev — Licencia MIT
+
+## Fiche en turc (Türkçe (Türkiye))
+
+Mêmes propriétés, prix et classification ; captures : `python tools/store_screenshots.py --lang tr` (dossier `dist/store/tr`).
+
+### Açıklama
+
+Sirro Mail, Windows için masaüstü e-posta istemcisidir: basit, hızlı ve gizliliğinize saygılı. Her IMAP/SMTP e-posta hizmetiyle çalışır: barındırma sağlayıcınız, Gmail, Outlook.com, Yahoo, iCloud…
+
+İletileriniz ve ayarlarınız bilgisayarınızda kalır: Sirro Mail hesabı yok, aracı sunucu yok, reklam yok, veri toplama yok. Parolalar Windows Kimlik Bilgileri Yöneticisi’nde saklanır ve postalarınızın yerel kopyası şifrelenebilir.
+
+Biçimlendirme ve imzanızla yazın. İletiler arka planda gönderilir; geri alma süresi ve zamanlanmış gönderim vardır. Postalarınızı konuşmalar hâlinde okuyun, gelişmiş aramayla bulun ve otomatik kurallarla düzenleyin. Sirro Mail Türkçe, İngilizce, Fransızca ve İspanyolca olarak kullanılabilir ve Windows dilinizi izler.
+
+### Bu sürümdeki yenilikler
+
+Sirro Mail artık Türkçe ve İspanyolca konuşuyor. Çöp Kutusu’ndaki bir iletiyi geldiği klasöre geri yükleyebilirsiniz; kendi iletilerinize verdiğiniz yanıtlar alıcılarına gider.
+
+### Ürün özellikleri (satır başına bir tane, en fazla 20)
+
+- Her IMAP/SMTP e-posta hizmetiyle çalışır; ayarlar adresinizden algılanır
+- Postalarınız bilgisayarınızda kalır; veri toplanmaz
+- Windows’a göre Türkçe, İngilizce, Fransızca veya İspanyolca arayüz
+- Biçimlendirme, hesap başına imza ve sürükle-bırak ekler
+- Geri alma seçenekli ve zamanlanmış arka plan gönderimi
+- Konuşma görünümü ve tarihe göre gruplanan ileti listesi
+- Gelişmiş arama: gönderen, konu, ekler, tarihler
+- Sıralama kuralları, istenmeyen e-posta filtresi ve tek tıkla abonelikten çıkma
+- Çevrimdışı mod ve yeni postanın anında gelmesi
+- Hesaplarınızın ve ayarlarınızın şifreli yedeği
+- Açık veya koyu tema, üç stil ve üç yoğunluk
+- Uzak resimler varsayılan olarak engellenir, sertifikalar doğrulanır
+- “mailto:” bağlantıları: Sirro Mail varsayılan e-posta uygulamanız olabilir
+
+### Arama anahtar sözcükleri (en fazla 7)
+
+`e-posta`, `posta`, `e-posta istemcisi`, `IMAP`, `mail`, `Gmail`, `Outlook`
+
+### Telif hakkı
+
+© 2026 Smeth-Dev — MIT Lisansı
+
 ## Options de soumission › Notes pour la certification
 
 > Sirro Mail est une application de bureau (Python / PySide6, Qt WebEngine) empaquetée en MSIX ; la capacité restreinte **runFullTrust** est nécessaire à toute application Win32 empaquetée. L’application n’a pas de compte propre : pour la tester, ajoutez n’importe quel compte de messagerie IMAP/SMTP (par exemple un compte Outlook.com ou Gmail avec mot de passe d’application) via « Ajouter un compte ». Aucune donnée n’est envoyée au développeur. Code source : https://github.com/Smeth/smail

@@ -2,13 +2,13 @@
 
 [Version française](README.md)
 
-**Version 1.0.0 — first public release.** A desktop email client for Windows, available in French and English, built in Python with PySide6.
+**Version 1.0.0 — first public release.** A desktop email client for Windows, available in French, English, Spanish and Turkish, built in Python with PySide6.
 
 V1 offers three interface styles, light and dark themes, a unified inbox, a compose window with attachment thumbnails, and a reading pane organized into cards. Appearance settings are in the **View** menu. Details of this release are in [CHANGELOG.md](CHANGELOG.md).
 
-Desktop client in French and English, Python 3.11+ and PySide6, with all four phases of the specification implemented. IMAP handles receiving and message actions; SMTP handles sending. No account credentials or OAuth application IDs ship with the project.
+Desktop client in French, English, Spanish and Turkish, Python 3.11+ and PySide6, with all four phases of the specification implemented. IMAP handles receiving and message actions; SMTP handles sending. No account credentials or OAuth application IDs ship with the project.
 
-The interface language is chosen in **Settings › General** (Automatic — follows Windows / Français / English) and is applied on restart.
+The interface language is chosen in **Settings › General** (Automatic — follows Windows / Français / English / Español / Türkçe) and is applied on restart.
 
 ## Install and run
 
@@ -138,7 +138,7 @@ For a newsletter, the reader shows **Unsubscribe** (`List-Unsubscribe` headers).
 
 ## Offline, sync and comfort
 
-**Settings** controls the light/dark theme, the sync interval (5 minutes initially), the number of messages downloaded automatically per folder (100 initially), IDLE, notifications, minimizing to the notification area, and the interface language (Settings › General: Automatic — follows Windows / Français / English, applied on restart).
+**Settings** controls the light/dark theme, the sync interval (5 minutes initially), the number of messages downloaded automatically per folder (100 initially), IDLE, notifications, minimizing to the notification area, and the interface language (Settings › General: Automatic — follows Windows / Français / English / Español / Türkçe, applied on restart).
 
 Sync runs in a QThread. It walks through the selectable folders, fetches the latest complete messages with their attachments, refreshes flags and reuses content already downloaded. Previously synced content that falls outside this window is removed on the next cycle; messages you opened manually may also be cached. Older messages remain available online, in pages of 50. A page that was never downloaded will not be available offline.
 
