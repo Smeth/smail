@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
 
-PackageIdentifier: Smeth-Dev.Smail
+PackageIdentifier: Smeth-Dev.SirroMail
 PackageVersion: 1.5.0
 PackageLocale: en-US
 Publisher: Smeth-Dev
@@ -8,15 +8,15 @@ PublisherUrl: https://github.com/Smeth
 PublisherSupportUrl: https://github.com/Smeth/smail/issues
 PrivacyUrl: https://github.com/Smeth/smail/blob/main/PRIVACY.md
 Author: Smeth-Dev
-PackageName: Smail
+PackageName: Sirro Mail
 PackageUrl: https://github.com/Smeth/smail
 License: MIT
 LicenseUrl: https://github.com/Smeth/smail/blob/main/LICENSE
 Copyright: © 2026 Smeth-Dev
 ShortDescription: Simple, fast and privacy-friendly email client for Windows
 Description: |-
-  Smail is a desktop email client for Windows that works with any IMAP/SMTP service (Gmail, Outlook.com, Yahoo, iCloud, your hosting provider). Your mail and settings stay on your PC: no Smail account, no intermediate server, no ads, no data collection. Spell checker, formatting, background sending with undo and scheduled send, conversation view, advanced search, sorting rules, junk filter, offline mode, encrypted backup, light, dark or same-as-Windows theme. English and French interface.
-Moniker: smail
+  Sirro Mail is a desktop email client for Windows that works with any IMAP/SMTP service (Gmail, Outlook.com, Yahoo, iCloud, your hosting provider). Your mail and settings stay on your PC: no Sirro Mail account, no intermediate server, no ads, no data collection. Spell checker, formatting, background sending with undo and scheduled send, conversation view, advanced search, sorting rules, junk filter, offline mode, encrypted backup, light, dark or same-as-Windows theme. English and French interface.
+Moniker: sirro
 Tags:
 - email
 - mail

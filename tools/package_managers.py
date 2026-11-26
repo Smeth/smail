@@ -1,8 +1,8 @@
-"""Manifestes winget et paquet Chocolatey d’une version publiée de Smail.
+"""Manifestes winget et paquet Chocolatey d’une version publiée de Sirro Mail.
 
   python tools/package_managers.py 1.5.0
-      -> packaging/winget/manifests/s/Smeth-Dev/Smail/1.5.0/*.yaml   (à proposer à microsoft/winget-pkgs)
-      -> packaging/chocolatey/smail.nuspec + tools/*.ps1              (puis : choco pack, choco push)
+      -> packaging/winget/manifests/s/Smeth-Dev/SirroMail/1.5.0/*.yaml   (à proposer à microsoft/winget-pkgs)
+      -> packaging/chocolatey/sirro-mail.nuspec + tools/*.ps1              (puis : choco pack, choco push)
 
 L’installateur n’est jamais copié : winget et Chocolatey le téléchargent depuis la release GitHub et vérifient
 son empreinte SHA-256 (calculée ici à partir du fichier publié, ou passée avec --sha256)."""
@@ -17,15 +17,15 @@ PRODUCT_CODE = '{BEC3FF36-BEB3-4906-94C3-4C842D3CAA1B}_is1'  # AppId Inno Setup 
 SUMMARY_EN = 'Simple, fast and privacy-friendly email client for Windows'
 SUMMARY_FR = 'Client mail Windows simple, rapide et respectueux de votre vie privée'
 DESCRIPTION_EN = (
-    'Smail is a desktop email client for Windows that works with any IMAP/SMTP service (Gmail, Outlook.com, Yahoo, '
-    'iCloud, your hosting provider). Your mail and settings stay on your PC: no Smail account, no intermediate '
+    'Sirro Mail is a desktop email client for Windows that works with any IMAP/SMTP service (Gmail, Outlook.com, Yahoo, '
+    'iCloud, your hosting provider). Your mail and settings stay on your PC: no Sirro Mail account, no intermediate '
     'server, no ads, no data collection. Spell checker, formatting, background sending with undo and scheduled '
     'send, conversation view, advanced search, sorting rules, junk filter, offline mode, encrypted backup, light, '
     'dark or same-as-Windows theme. English and French interface.')
 DESCRIPTION_FR = (
-    'Smail est un client mail de bureau pour Windows qui fonctionne avec toutes les messageries IMAP/SMTP (Gmail, '
+    'Sirro Mail est un client mail de bureau pour Windows qui fonctionne avec toutes les messageries IMAP/SMTP (Gmail, '
     'Outlook.com, Yahoo, iCloud, votre hébergeur). Vos mails et vos réglages restent sur votre PC : pas de compte '
-    'Smail, pas de serveur intermédiaire, pas de publicité, aucune collecte de données. Correcteur d’orthographe, '
+    'Sirro Mail, pas de serveur intermédiaire, pas de publicité, aucune collecte de données. Correcteur d’orthographe, '
     'mise en forme, envoi en arrière-plan avec annulation et envoi programmé, vue par conversation, recherche '
     'avancée, règles de tri, filtre anti-spam, mode hors ligne, sauvegarde chiffrée, thème clair, sombre ou comme '
     'Windows. Interface en français et en anglais.')
@@ -45,14 +45,14 @@ def sha256_of(url: str) -> str:
 
 
 def winget(version: str, sha: str) -> Path:
-    folder = ROOT / 'packaging' / 'winget' / 'manifests' / 's' / 'Smeth-Dev' / 'Smail' / version
+    folder = ROOT / 'packaging' / 'winget' / 'manifests' / 's' / 'Smeth-Dev' / 'SirroMail' / version
     folder.mkdir(parents=True, exist_ok=True)
     header = '# yaml-language-server: $schema=https://aka.ms/winget-manifest.{kind}.1.6.0.schema.json\n\n'
-    common = f'PackageIdentifier: Smeth-Dev.Smail\nPackageVersion: {version}\n'
-    (folder / 'Smeth-Dev.Smail.yaml').write_text(
+    common = f'PackageIdentifier: Smeth-Dev.SirroMail\nPackageVersion: {version}\n'
+    (folder / 'Smeth-Dev.SirroMail.yaml').write_text(
         header.format(kind='version') + common + 'DefaultLocale: en-US\nManifestType: version\nManifestVersion: 1.6.0\n',
         encoding='utf-8')
-    (folder / 'Smeth-Dev.Smail.installer.yaml').write_text(
+    (folder / 'Smeth-Dev.SirroMail.installer.yaml').write_text(
         header.format(kind='installer') + common +
         'MinimumOSVersion: 10.0.17763.0\n'
         'InstallerType: inno\n'
@@ -70,7 +70,7 @@ def winget(version: str, sha: str) -> Path:
     for locale, kind, summary, description, notes in (
             ('en-US', 'defaultLocale', SUMMARY_EN, DESCRIPTION_EN, 'Release notes'),
             ('fr-FR', 'locale', SUMMARY_FR, DESCRIPTION_FR, 'Notes de version')):
-        (folder / f'Smeth-Dev.Smail.locale.{locale}.yaml').write_text(
+        (folder / f'Smeth-Dev.SirroMail.locale.{locale}.yaml').write_text(
             header.format(kind=kind) + common +
             f'PackageLocale: {locale}\n'
             'Publisher: Smeth-Dev\n'
@@ -78,14 +78,14 @@ def winget(version: str, sha: str) -> Path:
             f'PublisherSupportUrl: https://github.com/{REPOSITORY}/issues\n'
             f'PrivacyUrl: https://github.com/{REPOSITORY}/blob/main/PRIVACY.md\n'
             'Author: Smeth-Dev\n'
-            'PackageName: Smail\n'
+            'PackageName: Sirro Mail\n'
             f'PackageUrl: https://github.com/{REPOSITORY}\n'
             'License: MIT\n'
             f'LicenseUrl: https://github.com/{REPOSITORY}/blob/main/LICENSE\n'
             'Copyright: © 2026 Smeth-Dev\n'
             f'ShortDescription: {summary}\n'
             f'Description: |-\n  {description}\n'  # Bloc YAML : « : » et apostrophes sans échappement.
-            + ('Moniker: smail\n' if locale == 'en-US' else '')  # Seulement dans la langue par défaut.
+            + ('Moniker: sirro\n' if locale == 'en-US' else '')  # Seulement dans la langue par défaut.
             + f'Tags:\n{tags}'
             f'ReleaseNotesUrl: https://github.com/{REPOSITORY}/releases/tag/v{version}\n'
             f'ManifestType: {kind}\nManifestVersion: 1.6.0\n', encoding='utf-8')
@@ -96,12 +96,12 @@ def chocolatey(version: str, sha: str) -> Path:
     folder = ROOT / 'packaging' / 'chocolatey'
     (folder / 'tools').mkdir(parents=True, exist_ok=True)
     from xml.sax.saxutils import escape
-    (folder / 'smail.nuspec').write_text(f'''<?xml version="1.0" encoding="utf-8"?>
+    (folder / 'sirro-mail.nuspec').write_text(f'''<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
-    <id>smail</id>
+    <id>sirro-mail</id>
     <version>{version}</version>
-    <title>Smail</title>
+    <title>Sirro Mail</title>
     <authors>Smeth-Dev</authors>
     <owners>smeth-dev</owners>
     <projectUrl>https://github.com/{REPOSITORY}</projectUrl>
@@ -117,7 +117,7 @@ def chocolatey(version: str, sha: str) -> Path:
     <summary>{escape(SUMMARY_EN)}</summary>
     <description>{escape(DESCRIPTION_EN)}
 
-Smail updates itself from GitHub releases (each new version is offered and installed after the user's approval).
+Sirro Mail updates itself from GitHub releases (each new version is offered and installed after the user's approval).
 Privacy policy: https://github.com/{REPOSITORY}/blob/main/PRIVACY.md</description>
     <releaseNotes>https://github.com/{REPOSITORY}/releases/tag/v{version}</releaseNotes>
   </metadata>
@@ -142,8 +142,9 @@ Install-ChocolateyPackage @packageArgs
 ''', encoding='utf-8')
     (folder / 'tools' / 'chocolateyuninstall.ps1').write_text('''$ErrorActionPreference = 'Stop'
 
-# Désinstallation par le désinstallateur Inno Setup de Smail (vos messages restent sur le serveur).
-[array]$keys = Get-UninstallRegistryKey -SoftwareName 'Smail*'
+# Désinstallation par le désinstallateur Inno Setup (vos messages restent sur le serveur). Nom affiché :
+# « Sirro Mail » depuis le renommage, « Smail » pour les versions précédentes.
+[array]$keys = @(Get-UninstallRegistryKey -SoftwareName 'Sirro Mail*') + @(Get-UninstallRegistryKey -SoftwareName 'Smail*')
 foreach ($key in $keys) {
   if ($key.UninstallString) {
     Uninstall-ChocolateyPackage -PackageName $env:ChocolateyPackageName -FileType 'exe' `

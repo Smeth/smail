@@ -80,7 +80,7 @@ def one_click(url: str, timeout: int = 15) -> int:
     if parsed.scheme != 'https' or not public_host(parsed.hostname or ''):
         raise RuntimeError(tr('Adresse de désabonnement refusée (HTTPS public requis).'))
     request = urllib.request.Request(url, data=ONE_CLICK_BODY, method='POST',
-                                     headers={'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Smail'})
+                                     headers={'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'SirroMail'})
     opener = urllib.request.build_opener(_NoRedirect)
     try:
         with opener.open(request, timeout=timeout) as reply:

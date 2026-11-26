@@ -395,7 +395,7 @@ class ComposeWindow(QDialog):
 
     def update_title(self, *_):
         """Titre de la fenêtre : l’objet du message, pour distinguer plusieurs rédactions ouvertes."""
-        self.setWindowTitle((self.subject.text().strip() or tr('Nouveau message')) + tr(' — Smail'))
+        self.setWindowTitle((self.subject.text().strip() or tr('Nouveau message')) + tr(' — Sirro Mail'))
 
     def update_attachment_total(self):
         """« Pièces jointes · 4 · 7,4 Mo », en orange quand le message dépassera 25 Mo une fois encodé."""
@@ -561,7 +561,7 @@ class ComposeWindow(QDialog):
         if self.busy or self.saving or self.delivered:
             return
         if self.offline():
-            self.status.setText(tr('Mode hors ligne : reconnectez Smail avant d’envoyer. Le brouillon reste enregistré sur ce PC.'))
+            self.status.setText(tr('Mode hors ligne : reconnectez Sirro Mail avant d’envoyer. Le brouillon reste enregistré sur ce PC.'))
             return
         if not self.subject.text().strip() and QMessageBox.question(self, tr('Objet vide'), tr('Envoyer ce message sans objet ?'), QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
             return
@@ -657,7 +657,7 @@ class ComposeWindow(QDialog):
         except ValueError as error:
             self.status.setText(str(error))
             return
-        dialog = ScheduleDialog(tr('Envoyer plus tard'), tr('Smail enverra ce message à l’heure choisie, s’il est ouvert à ce moment-là '
+        dialog = ScheduleDialog(tr('Envoyer plus tard'), tr('Sirro Mail enverra ce message à l’heure choisie, s’il est ouvert à ce moment-là '
                                 '(sinon au prochain démarrage).'), 'send', self)
         if not dialog.exec():
             return
@@ -735,7 +735,7 @@ class ComposeWindow(QDialog):
         previous = self.server_draft if draft else None
         def operation():
             if offline:
-                raise RuntimeError(tr('Smail est passé hors ligne. La copie serveur n’a pas été effectuée.'))
+                raise RuntimeError(tr('Sirro Mail est passé hors ligne. La copie serveur n’a pas été effectuée.'))
             folders, _ = self.service.folders(account)
             words = ('brouillons', 'draft') if draft else ('envoyés', 'sent')
             folder = next((name for name, label in folders if any(word in (name + ' ' + label).casefold() for word in words)), None)

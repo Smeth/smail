@@ -46,7 +46,7 @@ class MainWindow(QMainWindow):
         self.auto_load = auto_load
         self.thread_rows, self.thread_account, self.thread_index = [], None, -1
         self.message_windows, self.pending_window = set(), False
-        self.setWindowTitle(tr('Smail — Client mail'))
+        self.setWindowTitle(tr('Sirro Mail — Client mail'))
         self.resize(1440, 900)
         self.setMinimumSize(1080,720)
         self.appearance = install_theme(database)
@@ -358,7 +358,7 @@ class MainWindow(QMainWindow):
         action(tr('Politique de confidentialité'), lambda: self.open_link(PRIVACY_URL), menu=help_menu, icon_name='shield-check')
         action(tr('Signaler un problème ou poser une question'), lambda: self.open_link(SUPPORT_URL), menu=help_menu, icon_name='arrow-up-right')
         help_menu.addSeparator()
-        action(tr('À propos de Smail'), self.about, menu=help_menu, icon_name='circle-help')
+        action(tr('À propos de Sirro Mail'), self.about, menu=help_menu, icon_name='circle-help')
         action(tr('Rechercher'), self.search.setFocus, 'Ctrl+F', menu=view_menu, icon_name='search')
         action(tr('Palette de commandes'), self.open_palette, 'Ctrl+K', menu=view_menu, icon_name='command')
         view_menu.addSeparator()
@@ -447,9 +447,9 @@ class MainWindow(QMainWindow):
         self.tray = None
         if auto_load and QApplication.platformName() != 'offscreen' and QSystemTrayIcon.isSystemTrayAvailable():
             self.tray = QSystemTrayIcon(QApplication.windowIcon() if not QApplication.windowIcon().isNull() else self.style().standardIcon(QStyle.SP_MessageBoxInformation), self)
-            self.tray.setToolTip(tr('Smail'))
+            self.tray.setToolTip(tr('Sirro Mail'))
             menu = QMenu(self)
-            menu.addAction(tr('Ouvrir Smail'), self.show_normal)
+            menu.addAction(tr('Ouvrir Sirro Mail'), self.show_normal)
             menu.addAction(tr('Actualiser'), self.refresh_all)
             menu.addAction(tr('Quitter'), self.request_quit)
             self.tray.setContextMenu(menu)
@@ -678,9 +678,9 @@ class MainWindow(QMainWindow):
         if not options:
             return
         if options.one_click:
-            how = tr('Smail enverra une demande de désabonnement automatique à {host}, sans ouvrir de navigateur.').format(host=options.host)
+            how = tr('Sirro Mail enverra une demande de désabonnement automatique à {host}, sans ouvrir de navigateur.').format(host=options.host)
         elif options.mailto:
-            how = tr('Smail enverra depuis {email} un e-mail de désabonnement à {valeur}.').format(email=account.email, valeur=options.mailto[0])
+            how = tr('Sirro Mail enverra depuis {email} un e-mail de désabonnement à {valeur}.').format(email=account.email, valeur=options.mailto[0])
         else:
             how = tr('La page de désabonnement de {host} s’ouvrira dans votre navigateur.').format(host=options.host)
         if QMessageBox.question(self, tr('Se désabonner'), safe_rich(tr('{how}\n\nContinuer ?').format(how=how)), QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
@@ -859,7 +859,7 @@ class MainWindow(QMainWindow):
         if any(window.isVisible() for window in self.composers):
             QMessageBox.information(self, tr('Supprimer le compte'), tr('Fermez d’abord les fenêtres de rédaction ouvertes.'))
             return False
-        text = (tr('Supprimer le compte « {name} » ({email}) de Smail ?\n\nVos messages restent sur le serveur. Seront effacés de ce PC : les paramètres du compte, le cache hors ligne, les brouillons locaux, les copies locales des messages envoyés, les certificats approuvés et les mots de passe ou jetons OAuth2 du Gestionnaire d’identifiants Windows.\n\nCette action est irréversible.').format(name=account.name, email=account.email))
+        text = (tr('Supprimer le compte « {name} » ({email}) de Sirro Mail ?\n\nVos messages restent sur le serveur. Seront effacés de ce PC : les paramètres du compte, le cache hors ligne, les brouillons locaux, les copies locales des messages envoyés, les certificats approuvés et les mots de passe ou jetons OAuth2 du Gestionnaire d’identifiants Windows.\n\nCette action est irréversible.').format(name=account.name, email=account.email))
         box = QMessageBox(QMessageBox.Warning, tr('Supprimer le compte'), text, QMessageBox.Yes | QMessageBox.Cancel, self)
         box.button(QMessageBox.Yes).setText(tr('Supprimer le compte'))
         box.button(QMessageBox.Cancel).setText(tr('Annuler'))
@@ -990,7 +990,7 @@ class MainWindow(QMainWindow):
         else:
             when = tr(' · synchronisé à {last_sync:%H:%M}').format(last_sync=self.last_sync) if self.last_sync else ''
             self.connection.setText(tr('● En ligne') + when)
-            self.connection.setToolTip(tr('Smail se connecte à vos serveurs. Pour travailler sans connexion : Outils › Travailler hors ligne.'))
+            self.connection.setToolTip(tr('Sirro Mail se connecte à vos serveurs. Pour travailler sans connexion : Outils › Travailler hors ligne.'))
 
     def notify(self, text, action=None, callback=None, kind='info'):
         """Message important : notification flottante (avec action éventuelle). La barre d’état n’en garde pas de
@@ -1840,9 +1840,9 @@ class MainWindow(QMainWindow):
         if self.ask_password(tr('Sauvegarder'), tr('Saisissez de nouveau le mot de passe.')) != password:
             self.notify(tr('Les deux mots de passe sont différents. Aucune sauvegarde n’a été créée.'), kind='error')
             return
-        name = tr('Smail-sauvegarde') + f'-{date.today().isoformat()}{backup.SUFFIX}'
+        name = tr('SirroMail-sauvegarde') + f'-{date.today().isoformat()}{backup.SUFFIX}'
         path, _ = QFileDialog.getSaveFileName(self, tr('Sauvegarder les comptes et réglages'), name,
-                                              tr('Sauvegarde Smail (*.smailbackup)'))
+                                              tr('Sauvegarde Sirro Mail (*.smailbackup)'))
         if not path:
             return
         if not path.lower().endswith(backup.SUFFIX):
@@ -1865,7 +1865,7 @@ class MainWindow(QMainWindow):
         from mailclient.core import backup
         if self.busy:
             return
-        path, _ = QFileDialog.getOpenFileName(self, tr('Restaurer une sauvegarde'), '', tr('Sauvegarde Smail (*.smailbackup)'))
+        path, _ = QFileDialog.getOpenFileName(self, tr('Restaurer une sauvegarde'), '', tr('Sauvegarde Sirro Mail (*.smailbackup)'))
         if not path:
             return
         password = self.ask_password(tr('Restaurer une sauvegarde'), tr('Mot de passe de la sauvegarde :'))
@@ -1876,7 +1876,7 @@ class MainWindow(QMainWindow):
             from pathlib import Path
             data = Path(path).read_bytes()
             if len(data) > 512 * 1024 * 1024:
-                raise RuntimeError(tr('Fichier trop volumineux pour une sauvegarde de Smail.'))
+                raise RuntimeError(tr('Fichier trop volumineux pour une sauvegarde de Sirro Mail.'))
             try:
                 return backup.read(data, password)
             except backup.BackupError as error:
@@ -1884,7 +1884,7 @@ class MainWindow(QMainWindow):
         def loaded(payload):
             self.set_busy(False)
             info = backup.summary(payload)
-            text = tr('Sauvegarde du {created} (Smail {version}).\n\nComptes : {accounts}\nBrouillons : {drafts} · copies envoyées : {sent} · '
+            text = tr('Sauvegarde du {created} (Sirro Mail {version}).\n\nComptes : {accounts}\nBrouillons : {drafts} · copies envoyées : {sent} · '
                       'envois programmés : {outbox}\n\nLes comptes de la sauvegarde seront ajoutés (ou mis à jour) et vos préférences '
                       'remplacées. Les mots de passe ne sont pas sauvegardés : vous les saisirez ensuite.\n\nRestaurer ?').format(
                 created=info['created'][:16].replace('T', ' '), version=info['version'],
@@ -2023,7 +2023,7 @@ class MainWindow(QMainWindow):
         if self.quitting:
             return
         if count and self.tray and self.database.setting('notifications', True):
-            self.tray.showMessage(tr('Smail'), tr('Nouveau message') if count == 1 else tr('{count} nouveaux messages').format(count=count), QSystemTrayIcon.Information, 6000)
+            self.tray.showMessage(tr('Sirro Mail'), tr('Nouveau message') if count == 1 else tr('{count} nouveaux messages').format(count=count), QSystemTrayIcon.Information, 6000)
         self.statusBar().showMessage(tr('Synchronisation terminée. Les derniers messages sont disponibles hors ligne.'))
         from datetime import datetime
         self.last_sync = datetime.now()
@@ -2059,7 +2059,7 @@ class MainWindow(QMainWindow):
             summary = ' · '.join(f'{texts[kind]} : {subject}' for kind, subject, _ in events)
             self.statusBar().showMessage(summary)
             if self.tray and self.database.setting('notifications', True):
-                self.tray.showMessage(tr('Smail'), summary[:240], QSystemTrayIcon.Information, 6000)
+                self.tray.showMessage(tr('Sirro Mail'), summary[:240], QSystemTrayIcon.Information, 6000)
             if any(kind == 'returned' for kind, _, _ in events) and not self.busy:
                 self.load_messages()
         def failed(message):
@@ -2080,7 +2080,7 @@ class MainWindow(QMainWindow):
         from mailclient.ui.schedule_dialog import ScheduleDialog
         from mailclient.core import scheduler
         dialog = ScheduleDialog(tr('Reporter'), tr('Le message quitte la réception et y revient, non lu, à l’heure choisie '
-                                '(dossier « Reportés » sur le serveur ; Smail doit être ouvert à ce moment-là).'), 'snooze', self)
+                                '(dossier « Reportés » sur le serveur ; Sirro Mail doit être ouvert à ce moment-là).'), 'snooze', self)
         if not dialog.exec():
             return
         account, until = self.row_account(rows[0]), dialog.moment
@@ -2158,7 +2158,7 @@ class MainWindow(QMainWindow):
                       mark_read_on_open=dialog.mark_read.isChecked(), language=dialog.language.currentData(),
                       backup_reminder=dialog.backup_reminder.isChecked())
         if values['language'] != self.database.setting('language', 'auto'):
-            self.notify(tr('La nouvelle langue sera appliquée au prochain démarrage de Smail.'))
+            self.notify(tr('La nouvelle langue sera appliquée au prochain démarrage de Sirro Mail.'))
         encrypt = dialog.encrypt.isChecked()
         self.set_busy(True)
         def operation():
@@ -2338,7 +2338,7 @@ class MainWindow(QMainWindow):
                                                      'off': tr('désactivées')}[update_mode(self.database)]
         else:
             mode = tr('lancé depuis les sources ou un dossier copié — pas de mise à jour automatique')
-        return (tr('Smail {version}\n\nClient mail de bureau Windows (IMAP/SMTP).\nDéveloppé par Smeth-Dev.\n\nCette copie : {mode}.\nDonnées locales : {parent}\n\nConfidentialité : {privacy}\nAssistance : {support}\n\n© 2026 Smeth-Dev — Licence MIT — https://github.com/{REPOSITORY}').format(version=__version__, mode=mode, parent=Path(self.database.path).parent, privacy=PRIVACY_URL, support=SUPPORT_URL, REPOSITORY=updater.REPOSITORY))
+        return (tr('Sirro Mail {version}\n\nClient mail de bureau Windows (IMAP/SMTP).\nDéveloppé par Smeth-Dev.\n\nCette copie : {mode}.\nDonnées locales : {parent}\n\nConfidentialité : {privacy}\nAssistance : {support}\n\n© 2026 Smeth-Dev — Licence MIT — https://github.com/{REPOSITORY}').format(version=__version__, mode=mode, parent=Path(self.database.path).parent, privacy=PRIVACY_URL, support=SUPPORT_URL, REPOSITORY=updater.REPOSITORY))
 
     def open_link(self, url):
         from PySide6.QtCore import QUrl
@@ -2346,7 +2346,7 @@ class MainWindow(QMainWindow):
         QDesktopServices.openUrl(QUrl(url))
 
     def about(self):
-        QMessageBox.about(self, tr('À propos de Smail'), self.about_text())
+        QMessageBox.about(self, tr('À propos de Sirro Mail'), self.about_text())
 
     def show_update_banner(self, title, description, action_text, callback):
         if self.update_banner is not None:

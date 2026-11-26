@@ -52,7 +52,7 @@ class AttachmentPreview(QDialog):
         self.resize(900, 700)
         layout = QVBoxLayout(self)
         layout.addWidget(label(attachment.name, 'Bold', True))
-        layout.addWidget(label(tr('{valeur} · {valeur2:.0f} Ko · aperçu dans Smail, sans ouvrir d’autre programme').format(valeur=attachment.content_type or "type inconnu", valeur2=len(attachment.data) / 1024), 'Small', True))
+        layout.addWidget(label(tr('{valeur} · {valeur2:.0f} Ko · aperçu dans Sirro Mail, sans ouvrir d’autre programme').format(valeur=attachment.content_type or "type inconnu", valeur2=len(attachment.data) / 1024), 'Small', True))
         self.view = self.build_view()
         layout.addWidget(self.view, 1)
         row = QHBoxLayout()

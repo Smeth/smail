@@ -22,7 +22,7 @@ class OutboxDialog(QDialog):
         self.setMinimumSize(620, 380)
         layout = QVBoxLayout(self)
         layout.addWidget(label(tr('Boîte d’envoi'), 'Title'))
-        layout.addWidget(label(tr('Envoyés par Smail à l’heure prévue s’il est ouvert (sinon au prochain démarrage). On y retrouve aussi '
+        layout.addWidget(label(tr('Envoyés par Sirro Mail à l’heure prévue s’il est ouvert (sinon au prochain démarrage). On y retrouve aussi '
                                'les envois en échec ou incertains. Un échec n’est jamais renvoyé automatiquement : « Modifier… » '
                                'rouvre le message pour le corriger et le renvoyer.'), 'Subtitle', True))
         self.list = QListWidget()

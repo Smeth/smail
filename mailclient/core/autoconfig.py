@@ -59,7 +59,7 @@ def known(address: str) -> Detected | None:
 
 
 def fetch(url: str, opener=None) -> bytes | None:
-    request = urllib.request.Request(url, headers={'User-Agent': 'Smail', 'Accept': 'application/xml, text/xml'})
+    request = urllib.request.Request(url, headers={'User-Agent': 'SirroMail', 'Accept': 'application/xml, text/xml'})
     try:
         with (opener or urllib.request.urlopen)(request, timeout=TIMEOUT) as response:
             data = response.read(MAX_SIZE + 1)

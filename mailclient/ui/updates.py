@@ -16,7 +16,7 @@ RELEASES_PAGE = f'https://github.com/{updater.REPOSITORY}/releases/latest'
 # fermeture ; « off » : aucune vérification.
 MODES = ('ask', 'auto', 'off')
 MODE_LABELS = {'ask': tr('Me demander avant de télécharger et d’installer'),
-               'auto': tr('Automatiques : téléchargées seules, installées à la fermeture de Smail'),
+               'auto': tr('Automatiques : téléchargées seules, installées à la fermeture de Sirro Mail'),
                'off': tr('Désactivées')}
 
 
@@ -83,7 +83,7 @@ class UpdateManager(QObject):
             return
         if updater.packaged():
             if manual:
-                self.inform(tr('Mises à jour'), tr('Cette copie de Smail vient du Microsoft Store : ses mises à jour sont '
+                self.inform(tr('Mises à jour'), tr('Cette copie de Sirro Mail vient du Microsoft Store : ses mises à jour sont '
                             'installées par le Store (Microsoft Store › Bibliothèque › Obtenir les mises à jour).'))
             return
         if self.checking:
@@ -104,15 +104,15 @@ class UpdateManager(QObject):
             update, path = result
             if update is None:
                 if manual:
-                    self.window.statusBar().showMessage(tr('Smail {current} est à jour.').format(current=self.current))
-                    self.inform(tr('Smail est à jour'), tr('Vous utilisez la dernière version publiée de Smail ({current}).').format(current=self.current))
+                    self.window.statusBar().showMessage(tr('Sirro Mail {current} est à jour.').format(current=self.current))
+                    self.inform(tr('Sirro Mail est à jour'), tr('Vous utilisez la dernière version publiée de Sirro Mail ({current}).').format(current=self.current))
                 return
             if not installable:
                 if manual:
                     self.inform(tr('Nouvelle version disponible'),
-                                tr('Smail {version} est disponible (vous avez la version {current}).\n\nCette copie (lancée depuis les sources ou un dossier copié) ne se met pas à jour seule : utilisez le bouton « Télécharger » du bandeau.').format(version=update.version, current=self.current))
-                self.window.show_update_banner(tr('Smail {version} est disponible').format(version=update.version),
-                                               tr('Cette copie de Smail ne se met pas à jour seule (lancée depuis les sources ou un dossier copié).'),
+                                tr('Sirro Mail {version} est disponible (vous avez la version {current}).\n\nCette copie (lancée depuis les sources ou un dossier copié) ne se met pas à jour seule : utilisez le bouton « Télécharger » du bandeau.').format(version=update.version, current=self.current))
+                self.window.show_update_banner(tr('Sirro Mail {version} est disponible').format(version=update.version),
+                                               tr('Cette copie de Sirro Mail ne se met pas à jour seule (lancée depuis les sources ou un dossier copié).'),
                                                tr('Télécharger'), lambda: QDesktopServices.openUrl(QUrl(RELEASES_PAGE)))
                 return
             if path is None:
@@ -124,7 +124,7 @@ class UpdateManager(QObject):
             self.log.warning('Vérification des mises à jour impossible : %s', message)
             if manual:
                 self.window.statusBar().showMessage(tr('Vérification des mises à jour impossible : ') + message)
-                self.inform(tr('Vérification impossible'), tr('Smail n’a pas pu vérifier les mises à jour.\n\n') + message)
+                self.inform(tr('Vérification impossible'), tr('Sirro Mail n’a pas pu vérifier les mises à jour.\n\n') + message)
         self.window.statusBar().showMessage(tr('Recherche de mises à jour…')) if manual else None
         self.runner.run(operation, done, failed)
 
@@ -135,14 +135,14 @@ class UpdateManager(QObject):
     def offer(self, update, manual=False):
         """Mode « me demander » : nouvelle version signalée, téléchargée seulement après accord."""
         size = self.megabytes(update.size)
-        self.window.show_update_banner(tr('Smail {version} est disponible').format(version=update.version),
+        self.window.show_update_banner(tr('Sirro Mail {version} est disponible').format(version=update.version),
                                        tr('Rien n’est téléchargé sans votre accord ({size}). Vous gardez la version {current} tant que vous ne cliquez pas.').format(size=size, current=self.current),
                                        tr('Télécharger et installer'), lambda: self.accept(update))
         if manual:
             notes = '\n'.join(line for line in update.notes.splitlines() if line.strip())[:700]
-            text = (tr('Smail {version} est disponible (vous avez la version {current}).\n\n').format(version=update.version, current=self.current)
+            text = (tr('Sirro Mail {version} est disponible (vous avez la version {current}).\n\n').format(version=update.version, current=self.current)
                     + (notes + '\n\n' if notes else '')
-                    + tr('Télécharger maintenant ({size}) ? L’installation se fera à la fermeture de Smail, ou tout de suite avec « Redémarrer maintenant ».').format(size=size))
+                    + tr('Télécharger maintenant ({size}) ? L’installation se fera à la fermeture de Sirro Mail, ou tout de suite avec « Redémarrer maintenant ».').format(size=size))
             if self.ask(tr('Nouvelle version disponible'), text):
                 self.accept(update)
 
@@ -152,7 +152,7 @@ class UpdateManager(QObject):
             return
         self.checking = True
         directory = self.directory
-        self.window.show_update_banner(tr('Téléchargement de Smail {version}…').format(version=update.version),
+        self.window.show_update_banner(tr('Téléchargement de Sirro Mail {version}…').format(version=update.version),
                                        tr('Vous pouvez continuer à travailler. Le fichier est vérifié avant toute installation.'),
                                        None, None)
         def done(path):
@@ -161,7 +161,7 @@ class UpdateManager(QObject):
         def failed(message):
             self.checking = False
             self.log.warning('Téléchargement de la mise à jour impossible : %s', message)
-            self.window.show_update_banner(tr('Téléchargement de Smail {version} impossible').format(version=update.version), message,
+            self.window.show_update_banner(tr('Téléchargement de Sirro Mail {version} impossible').format(version=update.version), message,
                                            tr('Réessayer'), lambda: self.accept(update))
         self.runner.run(lambda: updater.download(update, directory, cancelled=lambda: self.window.quitting), done, failed)
 
@@ -171,23 +171,23 @@ class UpdateManager(QObject):
         self.database.set_setting('update_pending', dict(version=update.version, file=path.name, sha256=update.sha256,
                                                          attempts=attempts))
         if attempts >= MAX_ATTEMPTS:
-            self.window.show_update_banner(tr('La mise à jour vers Smail {version} n’a pas pu s’installer').format(version=update.version),
+            self.window.show_update_banner(tr('La mise à jour vers Sirro Mail {version} n’a pas pu s’installer').format(version=update.version),
                                            tr('Installez-la manuellement depuis la page des versions.'),
                                            tr('Ouvrir la page'), lambda: QDesktopServices.openUrl(QUrl(RELEASES_PAGE)))
             if manual:
-                self.inform(tr('Mise à jour impossible'), tr('Smail {version} n’a pas pu s’installer automatiquement. Installez-la depuis la page des versions (bouton du bandeau).').format(version=update.version))
+                self.inform(tr('Mise à jour impossible'), tr('Sirro Mail {version} n’a pas pu s’installer automatiquement. Installez-la depuis la page des versions (bouton du bandeau).').format(version=update.version))
             return
         self.ready = (update.version, path)
         self.log.info('Mise à jour %s téléchargée et vérifiée', update.version)
-        self.window.show_update_banner(tr('Smail {version} est prêt').format(version=update.version),
-                                       tr('La mise à jour s’installera automatiquement à la fermeture de Smail.'),
+        self.window.show_update_banner(tr('Sirro Mail {version} est prêt').format(version=update.version),
+                                       tr('La mise à jour s’installera automatiquement à la fermeture de Sirro Mail.'),
                                        tr('Redémarrer maintenant'), self.restart_now)
         if self.window.tray and self.database.setting('notifications', True):
             from PySide6.QtWidgets import QSystemTrayIcon
-            self.window.tray.showMessage(tr('Smail'), tr('Mise à jour {version} prête : elle s’installera à la fermeture.').format(version=update.version),
+            self.window.tray.showMessage(tr('Sirro Mail'), tr('Mise à jour {version} prête : elle s’installera à la fermeture.').format(version=update.version),
                                          QSystemTrayIcon.Information, 6000)
         if manual:
-            self.inform(tr('Mise à jour prête'), tr('Smail {version} est téléchargé et vérifié.\n\nIl s’installera à la fermeture de Smail, ou tout de suite avec « Redémarrer maintenant ».').format(version=update.version))
+            self.inform(tr('Mise à jour prête'), tr('Sirro Mail {version} est téléchargé et vérifié.\n\nIl s’installera à la fermeture de Sirro Mail, ou tout de suite avec « Redémarrer maintenant ».').format(version=update.version))
 
     def inform(self, title, text):
         """Réponse visible à une vérification demandée par l’utilisateur (la barre d’état passe inaperçue)."""

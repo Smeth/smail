@@ -1,4 +1,4 @@
-# Fiche Microsoft Store de Smail (produit 9NZG6PT58G5J)
+# Fiche Microsoft Store de Sirro Mail (produit 9NZG6PT58G5J)
 
 Textes à copier dans l’Espace partenaires › smail › Soumission. Deux fiches : **français (France)** ci-dessous et **anglais (États-Unis)** plus bas — dans la soumission, « Ajouter/supprimer des langues » › ajouter *English (United States)*, puis remplir chaque fiche.
 
@@ -33,9 +33,9 @@ Catégorie « Application (hors jeu) » ; réponses :
 
 ### Description (texte principal)
 
-Smail est un client mail de bureau pour Windows, simple, rapide et respectueux de votre vie privée. Il fonctionne avec toutes les messageries IMAP/SMTP : votre hébergeur, Gmail, Outlook.com, Yahoo, iCloud…
+Sirro Mail est un client mail de bureau pour Windows, simple, rapide et respectueux de votre vie privée. Il fonctionne avec toutes les messageries IMAP/SMTP : votre hébergeur, Gmail, Outlook.com, Yahoo, iCloud…
 
-Vos messages et vos réglages restent sur votre ordinateur : pas de compte Smail, pas de serveur intermédiaire, pas de publicité, aucune collecte de données. Les mots de passe sont rangés dans le Gestionnaire d’identifiants de Windows et la copie locale de vos mails peut être chiffrée.
+Vos messages et vos réglages restent sur votre ordinateur : pas de compte Sirro Mail, pas de serveur intermédiaire, pas de publicité, aucune collecte de données. Les mots de passe sont rangés dans le Gestionnaire d’identifiants de Windows et la copie locale de vos mails peut être chiffrée.
 
 Écrivez avec un correcteur d’orthographe, une mise en forme simple et votre signature. L’envoi se fait en arrière-plan avec une progression claire, un délai d’annulation et l’envoi programmé. Lisez vos messages par conversation, retrouvez-les avec une recherche avancée et rangez-les avec des règles automatiques.
 
@@ -43,7 +43,7 @@ Vos messages et vos réglages restent sur votre ordinateur : pas de compte Smail
 
 Reprendre la section de la version dans CHANGELOG.md (par exemple « 1.4.0 »), première phrase et principales lignes.
 
-Pour la 1.4.0 : « Smail parle maintenant anglais : la langue suit celle de Windows, ou se choisit dans Préférences › Général. Lancement possible à l’ouverture de session Windows, et un message transféré est désormais recopié tel quel. »
+Pour la 1.4.0 : « Sirro Mail parle maintenant anglais : la langue suit celle de Windows, ou se choisit dans Préférences › Général. Lancement possible à l’ouverture de session Windows, et un message transféré est désormais recopié tel quel. »
 
 ### Fonctionnalités du produit (une par ligne, 20 au maximum)
 
@@ -59,7 +59,7 @@ Pour la 1.4.0 : « Smail parle maintenant anglais : la langue suit celle de Wind
 - Mode hors ligne et réception instantanée
 - Thème clair ou sombre, trois styles et trois densités
 - Images distantes bloquées par défaut, certificats vérifiés
-- Lien « mailto: » : Smail peut être votre messagerie par défaut
+- Lien « mailto: » : Sirro Mail peut être votre messagerie par défaut
 
 ### Mots-clés de recherche (7 au maximum)
 
@@ -75,15 +75,15 @@ Mêmes propriétés, prix et classification que ci-dessus ; seuls les textes cha
 
 ### Description
 
-Smail is a desktop email client for Windows: simple, fast and respectful of your privacy. It works with any IMAP/SMTP email service: your hosting provider, Gmail, Outlook.com, Yahoo, iCloud…
+Sirro Mail is a desktop email client for Windows: simple, fast and respectful of your privacy. It works with any IMAP/SMTP email service: your hosting provider, Gmail, Outlook.com, Yahoo, iCloud…
 
-Your messages and settings stay on your computer: no Smail account, no intermediate server, no ads, no data collection. Passwords are kept in Windows Credential Manager, and the local copy of your mail can be encrypted.
+Your messages and settings stay on your computer: no Sirro Mail account, no intermediate server, no ads, no data collection. Passwords are kept in Windows Credential Manager, and the local copy of your mail can be encrypted.
 
-Write with a spell checker, simple formatting and your signature. Messages are sent in the background with clear progress, an undo delay and scheduled sending. Read your mail by conversation, find it with advanced search and sort it with automatic rules. Smail is available in English and French, following your Windows language.
+Write with a spell checker, simple formatting and your signature. Messages are sent in the background with clear progress, an undo delay and scheduled sending. Read your mail by conversation, find it with advanced search and sort it with automatic rules. Sirro Mail is available in English and French, following your Windows language.
 
 ### What’s new in this version
 
-Smail now speaks English: the language follows Windows, or can be chosen in Settings › General. Smail can start when you sign in to Windows, and forwarded messages are now copied as they are.
+Sirro Mail now speaks English: the language follows Windows, or can be chosen in Settings › General. Sirro Mail can start when you sign in to Windows, and forwarded messages are now copied as they are.
 
 ### Product features (one per line, 20 max)
 
@@ -99,7 +99,7 @@ Smail now speaks English: the language follows Windows, or can be chosen in Sett
 - Offline mode and instant delivery of new mail
 - Light or dark theme, three styles and three densities
 - Remote images blocked by default, verified certificates
-- “mailto:” links: Smail can be your default email app
+- “mailto:” links: Sirro Mail can be your default email app
 
 ### Search keywords (7 max)
 
@@ -111,12 +111,12 @@ Smail now speaks English: the language follows Windows, or can be chosen in Sett
 
 ### Notes for certification (in English, for the reviewers)
 
-> Smail is a desktop application (Python / PySide6, Qt WebEngine) packaged as MSIX; the restricted capability **runFullTrust** is required by any packaged Win32 application. The app has no account of its own: to test it, add any IMAP/SMTP email account (for example an Outlook.com account, or Gmail with an app password) via “Add account”. No data is sent to the developer. Source code: https://github.com/Smeth/smail
+> Sirro Mail is a desktop application (Python / PySide6, Qt WebEngine) packaged as MSIX; the restricted capability **runFullTrust** is required by any packaged Win32 application. The app has no account of its own: to test it, add any IMAP/SMTP email account (for example an Outlook.com account, or Gmail with an app password) via “Add account”. No data is sent to the developer. Source code: https://github.com/Smeth/smail
 
 runFullTrust justification (if asked): “Classic Win32 desktop application (Qt interface, Qt WebEngine message renderer, access to Windows Credential Manager) packaged as MSIX for the Store.”
 
 ## Options de soumission › Notes pour la certification
 
-> Smail est une application de bureau (Python / PySide6, Qt WebEngine) empaquetée en MSIX ; la capacité restreinte **runFullTrust** est nécessaire à toute application Win32 empaquetée. L’application n’a pas de compte propre : pour la tester, ajoutez n’importe quel compte de messagerie IMAP/SMTP (par exemple un compte Outlook.com ou Gmail avec mot de passe d’application) via « Ajouter un compte ». Aucune donnée n’est envoyée au développeur. Code source : https://github.com/Smeth/smail
+> Sirro Mail est une application de bureau (Python / PySide6, Qt WebEngine) empaquetée en MSIX ; la capacité restreinte **runFullTrust** est nécessaire à toute application Win32 empaquetée. L’application n’a pas de compte propre : pour la tester, ajoutez n’importe quel compte de messagerie IMAP/SMTP (par exemple un compte Outlook.com ou Gmail avec mot de passe d’application) via « Ajouter un compte ». Aucune donnée n’est envoyée au développeur. Code source : https://github.com/Smeth/smail
 
 Justification de runFullTrust (si demandée) : « Application de bureau Win32 classique (interface Qt, moteur de rendu des messages Qt WebEngine, accès au Gestionnaire d’identifiants Windows) empaquetée en MSIX pour le Store. »

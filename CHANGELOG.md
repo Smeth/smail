@@ -2,6 +2,12 @@
 
 ## Non publié
 
+Smail devient **Sirro Mail** (*sır* : « le secret », en turc). Vos comptes, réglages et messages restent en place : seul le nom affiché change.
+
+- Nouveau nom dans toute l’application, l’installateur (menu Démarrer, Applications installées, messagerie par défaut) et la documentation ; les anciens raccourcis « Smail » sont remplacés à la mise à jour.
+- « À propos » : développé par Smeth-Dev ; éditeur Smeth-Dev dans l’installateur et les propriétés de l’exécutable.
+- Paquets winget (Smeth-Dev.SirroMail) et Chocolatey (sirro-mail) prêts.
+
 ## 1.5.0 — 2026-11-25
 
 

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
-    <id>smail</id>
+    <id>sirro-mail</id>
     <version>1.5.0</version>
-    <title>Smail</title>
+    <title>Sirro Mail</title>
     <authors>Smeth-Dev</authors>
     <owners>smeth-dev</owners>
     <projectUrl>https://github.com/Smeth/smail</projectUrl>
@@ -17,9 +17,9 @@
     <bugTrackerUrl>https://github.com/Smeth/smail/issues</bugTrackerUrl>
     <tags>email mail imap smtp email-client gmail outlook privacy open-source</tags>
     <summary>Simple, fast and privacy-friendly email client for Windows</summary>
-    <description>Smail is a desktop email client for Windows that works with any IMAP/SMTP service (Gmail, Outlook.com, Yahoo, iCloud, your hosting provider). Your mail and settings stay on your PC: no Smail account, no intermediate server, no ads, no data collection. Spell checker, formatting, background sending with undo and scheduled send, conversation view, advanced search, sorting rules, junk filter, offline mode, encrypted backup, light, dark or same-as-Windows theme. English and French interface.
+    <description>Sirro Mail is a desktop email client for Windows that works with any IMAP/SMTP service (Gmail, Outlook.com, Yahoo, iCloud, your hosting provider). Your mail and settings stay on your PC: no Sirro Mail account, no intermediate server, no ads, no data collection. Spell checker, formatting, background sending with undo and scheduled send, conversation view, advanced search, sorting rules, junk filter, offline mode, encrypted backup, light, dark or same-as-Windows theme. English and French interface.
 
-Smail updates itself from GitHub releases (each new version is offered and installed after the user's approval).
+Sirro Mail updates itself from GitHub releases (each new version is offered and installed after the user's approval).
 Privacy policy: https://github.com/Smeth/smail/blob/main/PRIVACY.md</description>
     <releaseNotes>https://github.com/Smeth/smail/releases/tag/v1.5.0</releaseNotes>
   </metadata>

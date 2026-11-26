@@ -208,7 +208,7 @@ def reply(invite: Invite, account, partstat: str) -> str:
     me = next((entry for entry in invite.attendees if entry[0].casefold() == account.email.casefold()), None)
     name = (me[1] if me and me[1] else account.name) or account.email
     stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-    lines = ['BEGIN:VCALENDAR', 'PRODID:-//Smail//Invitations//FR', 'VERSION:2.0', 'METHOD:REPLY', 'BEGIN:VEVENT']
+    lines = ['BEGIN:VCALENDAR', 'PRODID:-//Sirro Mail//Invitations//FR', 'VERSION:2.0', 'METHOD:REPLY', 'BEGIN:VEVENT']
     for key in ('UID', 'RECURRENCE-ID', 'SEQUENCE', 'DTSTART', 'DTEND', 'ORGANIZER'):
         if key in invite.raw_props:
             lines.append(re.sub(r'[\x00-\x08\x0b-\x1f\x7f]', '', invite.raw_props[key]))

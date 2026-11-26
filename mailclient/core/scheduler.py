@@ -235,7 +235,7 @@ def recover(db) -> int:
     count = 0
     for item in db.cache_list('outbox'):
         if item.get('status') == 'sending':
-            item.update(status='uncertain', error=tr('Smail a été fermé pendant l’envoi. Vérifiez vos Envoyés avant toute nouvelle tentative.'))
+            item.update(status='uncertain', error=tr('Sirro Mail a été fermé pendant l’envoi. Vérifiez vos Envoyés avant toute nouvelle tentative.'))
             db.cache_put('outbox', item['id'], item, item['account'])
             count += 1
     return count

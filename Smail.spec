@@ -12,11 +12,11 @@ version_info = VSVersionInfo(
     kids=[StringFileInfo([StringTable('040C04B0', [
               StringStruct('CompanyName', 'Smeth-Dev'),
               StringStruct('LegalCopyright', '© 2026 Smeth-Dev'),
-              StringStruct('FileDescription', 'Smail — client mail'),
+              StringStruct('FileDescription', 'Sirro Mail — client mail'),
               StringStruct('FileVersion', version),
               StringStruct('InternalName', 'Smail'),
               StringStruct('OriginalFilename', 'Smail.exe'),
-              StringStruct('ProductName', 'Smail'),
+              StringStruct('ProductName', 'Sirro Mail'),
               StringStruct('ProductVersion', version)])]),
           VarFileInfo([VarStruct('Translation', [0x040C, 1200])])])
 from PyInstaller.utils.hooks import collect_data_files

@@ -93,7 +93,7 @@ class OAuth:
                 self.send_header('Content-Type', 'text/plain; charset=utf-8')
                 self.send_header('Cache-Control', 'no-store')
                 self.end_headers()
-                self.wfile.write(tr('Vous pouvez fermer cet onglet et revenir dans Smail.').encode('utf-8'))
+                self.wfile.write(tr('Vous pouvez fermer cet onglet et revenir dans Sirro Mail.').encode('utf-8'))
             def log_message(self, *args):
                 pass
         with HTTPServer(('127.0.0.1', 0), Handler) as server:

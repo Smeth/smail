@@ -19,7 +19,7 @@ def install_excepthook(logger):
         if not state['shown'] and QApplication.instance() is not None:
             state['shown'] = True
             QMessageBox.critical(None, tr('Erreur inattendue'),
-                                 tr('Une erreur inattendue s’est produite. Smail continue de fonctionner, mais il est conseillé de le redémarrer.\n\n'
+                                 tr('Une erreur inattendue s’est produite. Sirro Mail continue de fonctionner, mais il est conseillé de le redémarrer.\n\n'
                                  'Le type d’erreur a été noté dans smail.log, sans contenu de message.'))
     sys.excepthook = hook
 
@@ -55,7 +55,7 @@ def main():
         install_theme(database)
         window = MainWindow(database, Secrets(), TLSPolicy(database), auto_load='--smoke-test' not in sys.argv)
     except Exception:
-        QMessageBox.critical(None, tr('Démarrage impossible'), tr('Impossible de charger la configuration locale. Vérifiez les droits d’accès au dossier Smail dans AppData.'))
+        QMessageBox.critical(None, tr('Démarrage impossible'), tr('Impossible de charger la configuration locale. Vérifiez les droits d’accès au dossier Sirro Mail dans AppData.'))
         return 1
     logger.info('Démarrage de l’application %s', __version__)
     if '--minimized' in arguments and not mailto:

@@ -19,7 +19,7 @@ class SettingsDialog(QDialog):
         self.appearance_theme = install_theme(database)
         self.previous = {name:getattr(self.appearance_theme,name) for name in
                          ('variant','dark','density','accent_name','custom_accent','reduced_motion')}
-        self.setWindowTitle(tr('Préférences de Smail'))
+        self.setWindowTitle(tr('Préférences de Sirro Mail'))
         theme, outer, layout = dialog_layout(self,tr('Paramètres'),tr('Une apparence à votre mesure. Des choix de sécurité explicites.'),(1000,800))
         row = QHBoxLayout()
         self.nav = QListWidget()
@@ -57,7 +57,7 @@ class SettingsDialog(QDialog):
         return widget, box
 
     def general_page(self):
-        widget, box = self.page('Général', 'Comportement de Smail sur ce PC.')
+        widget, box = self.page('Général', 'Comportement de Sirro Mail sur ce PC.')
         from mailclient.i18n import LANGUAGES
         language = QHBoxLayout()
         language.addWidget(label(tr('Langue de l’interface')))
@@ -65,13 +65,13 @@ class SettingsDialog(QDialog):
         for key, text in LANGUAGES.items():  # « Français » et « English » restent dans leur propre langue.
             self.language.addItem(tr(text), key)
         self.language.setCurrentIndex(max(0, self.language.findData(self.database.setting('language', 'auto'))))
-        self.language.setToolTip(tr('Appliquée au prochain démarrage de Smail.'))
+        self.language.setToolTip(tr('Appliquée au prochain démarrage de Sirro Mail.'))
         language.addWidget(self.language)
         language.addStretch()
         box.addLayout(language)
         self.notifications = QCheckBox(tr('Notifications de nouveaux messages'))
         self.notifications.setChecked(self.database.setting('notifications',True))
-        self.tray = QCheckBox(tr('Réduire dans la zone de notification à la fermeture (Smail continue de recevoir vos messages)'))
+        self.tray = QCheckBox(tr('Réduire dans la zone de notification à la fermeture (Sirro Mail continue de recevoir vos messages)'))
         self.tray.setChecked(self.database.setting('close_to_tray',True))
         self.backup_reminder = QCheckBox(tr('Me rappeler chaque mois de sauvegarder mes comptes et réglages (Fichier › Sauvegarder)'))
         self.backup_reminder.setChecked(bool(self.database.setting('backup_reminder', True)))
@@ -79,7 +79,7 @@ class SettingsDialog(QDialog):
             box.addWidget(control)
         from mailclient.core import autostart
         from mailclient.core.updater import packaged as store_copy
-        self.autostart = QCheckBox(tr('Lancer Smail à l’ouverture de session Windows (réduit dans la zone de notification)'))
+        self.autostart = QCheckBox(tr('Lancer Sirro Mail à l’ouverture de session Windows (réduit dans la zone de notification)'))
         self.autostart.setEnabled(autostart.supported())
         try:
             self.autostart.setChecked(autostart.supported() and autostart.enabled())
@@ -93,17 +93,17 @@ class SettingsDialog(QDialog):
                 __import__('PySide6.QtCore', fromlist=['QUrl']).QUrl('ms-settings:startupapps')))
             box.addWidget(startup, 0, Qt.AlignLeft)
         elif not autostart.supported():
-            box.addWidget(label(tr('Lancement au démarrage : disponible pour Smail installé.'),'Small',True))
+            box.addWidget(label(tr('Lancement au démarrage : disponible pour Sirro Mail installé.'),'Small',True))
         # Liens « mailto: » : Windows exige que l’utilisateur choisisse lui-même l’application par défaut.
         from mailclient.core.updater import installed_copy, packaged
-        self.default_app = Button(tr('Définir Smail comme messagerie par défaut…'),self.appearance_theme,'mail','Secondary',
-                                  tr('Ouvre les paramètres de Windows : choisissez Smail pour « MAILTO ».'))
+        self.default_app = Button(tr('Définir Sirro Mail comme messagerie par défaut…'),self.appearance_theme,'mail','Secondary',
+                                  tr('Ouvre les paramètres de Windows : choisissez Sirro Mail pour « MAILTO ».'))
         self.default_app.clicked.connect(self.open_default_apps)
         self.default_app.setEnabled(installed_copy() or packaged())
         box.addWidget(self.default_app, 0, Qt.AlignLeft)
-        box.addWidget(label(tr('Un clic sur une adresse e-mail dans le navigateur ouvrira alors un nouveau message dans Smail.')
+        box.addWidget(label(tr('Un clic sur une adresse e-mail dans le navigateur ouvrira alors un nouveau message dans Sirro Mail.')
                             if self.default_app.isEnabled() else
-                            tr('Disponible pour Smail installé (installateur ou Microsoft Store).'),'Small',True))
+                            tr('Disponible pour Sirro Mail installé (installateur ou Microsoft Store).'),'Small',True))
         from mailclient import __version__
         from mailclient.core.updater import packaged
         from mailclient.ui.updates import MODE_LABELS, update_mode
@@ -201,7 +201,7 @@ class SettingsDialog(QDialog):
         self.conversations.setChecked(bool(self.database.setting('conversation_view', True)))
         self.idle = QCheckBox(tr('Réception instantanée (IMAP IDLE) quand le serveur la propose'))
         self.idle.setChecked(self.database.setting('idle',True))
-        self.mark_read = QCheckBox(tr('Marquer comme lu à l’ouverture (dans Smail et sur le serveur)'))
+        self.mark_read = QCheckBox(tr('Marquer comme lu à l’ouverture (dans Sirro Mail et sur le serveur)'))
         self.mark_read.setChecked(bool(self.database.setting('mark_read_on_open', True)))
         box.addWidget(self.conversations)
         box.addWidget(self.mark_read)

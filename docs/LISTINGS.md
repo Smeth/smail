@@ -1,4 +1,4 @@
-# Fiches de Smail hors Microsoft Store
+# Fiches de Sirro Mail hors Microsoft Store
 
 Textes prêts à copier pour les annuaires et sites de téléchargement. La fiche du Microsoft Store est dans
 [STORE.md](STORE.md) ; les paquets winget et Chocolatey se génèrent avec `python tools/package_managers.py X.Y.Z`.
@@ -15,7 +15,7 @@ Annuaire d’alternatives : la fiche renvoie vers les liens de téléchargement 
 
 | Champ | Valeur |
 | --- | --- |
-| Nom | Smail |
+| Nom | Sirro Mail |
 | Site web | https://github.com/Smeth/smail |
 | Plateforme | Windows |
 | Licence | Free, Open Source (MIT) |
@@ -30,13 +30,13 @@ Annuaire d’alternatives : la fiche renvoie vers les liens de téléchargement 
 
 **Description complète**
 
-> Smail is a free and open-source desktop email client for Windows. It works with any IMAP/SMTP service: Gmail, Outlook.com, Yahoo, iCloud or your hosting provider. Your mail and settings stay on your computer: no Smail account, no intermediate server, no ads and no data collection. Passwords are kept in Windows Credential Manager and the local copy of your mail can be encrypted. It offers a spell checker, formatting, background sending with undo and scheduled send, conversation view, advanced search, sorting rules, junk filter, one-click unsubscribe, offline mode, encrypted backup and a light, dark or same-as-Windows theme. Available in English and French.
+> Sirro Mail is a free and open-source desktop email client for Windows. It works with any IMAP/SMTP service: Gmail, Outlook.com, Yahoo, iCloud or your hosting provider. Your mail and settings stay on your computer: no Sirro Mail account, no intermediate server, no ads and no data collection. Passwords are kept in Windows Credential Manager and the local copy of your mail can be encrypted. It offers a spell checker, formatting, background sending with undo and scheduled send, conversation view, advanced search, sorting rules, junk filter, one-click unsubscribe, offline mode, encrypted backup and a light, dark or same-as-Windows theme. Available in English and French.
 
 **Fonctionnalités à cocher** : Privacy focused, Ad-free, No tracking, Open source, Encrypted, Dark mode, Offline, Spell checker, Unified inbox, Conversation view, Multiple accounts, IMAP, SMTP.
 
 **Alternative à** : Microsoft Outlook, Mozilla Thunderbird, eM Client, Mailbird, Windows Mail (Courrier), BlueMail, Spark Mail.
 
-**Pour faire vivre la fiche** : demander aux premiers utilisateurs un « like » et un avis ; proposer Smail comme alternative sur les fiches populaires (Outlook, Thunderbird) ; mettre la fiche à jour à chaque version importante.
+**Pour faire vivre la fiche** : demander aux premiers utilisateurs un « like » et un avis ; proposer Sirro Mail comme alternative sur les fiches populaires (Outlook, Thunderbird) ; mettre la fiche à jour à chaque version importante.
 
 ## Uptodown (uptodown.dev) — mises à jour
 

@@ -151,7 +151,7 @@ class SendQueue(QObject):
 
     def notify(self, text):
         if self.window.tray and self.database.setting('notifications', True):
-            self.window.tray.showMessage(tr('Smail'), text[:240], QSystemTrayIcon.Information, 6000)
+            self.window.tray.showMessage(tr('Sirro Mail'), text[:240], QSystemTrayIcon.Information, 6000)
 
     def render(self):
         waiting = self.waiting()

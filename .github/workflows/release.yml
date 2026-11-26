@@ -82,6 +82,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = "${{ github.ref_name }}".TrimStart('v')
-          gh release create "${{ github.ref_name }}" --title "Smail $version" --notes-file notes.md --verify-tag `
+          gh release create "${{ github.ref_name }}" --title "Sirro Mail $version" --notes-file notes.md --verify-tag `
             "dist\installer\Smail-$version-installation.exe" dist\installer\smail-update.json dist\installer\smail-update.json.sig
           if ($LASTEXITCODE -ne 0) { throw "Publication impossible" }

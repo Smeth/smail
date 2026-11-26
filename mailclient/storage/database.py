@@ -34,7 +34,7 @@ class Database:
                              'CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS cache (kind TEXT, key TEXT, data BLOB NOT NULL, PRIMARY KEY(kind,key));')
             version = db.execute('PRAGMA user_version').fetchone()[0]
             if version > SCHEMA_VERSION:
-                raise RuntimeError(tr('Cette base a été créée par une version plus récente de Smail.'))
+                raise RuntimeError(tr('Cette base a été créée par une version plus récente de Sirro Mail.'))
             # Le rattachement des entrées de cache à leur compte vit dans une table séparée : la table cache
             # garde ses trois colonnes et Smail 1.0.0 reste capable d’écrire dans une base migrée.
             if version < 2:

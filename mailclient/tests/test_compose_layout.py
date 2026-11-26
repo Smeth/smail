@@ -103,9 +103,9 @@ def test_compact_attachments_with_total_and_remove_buttons(tmp_path):
     composer.periodic.stop()
     composer.resize(760, 700)
     composer.show()
-    assert composer.windowTitle() == 'Rapport annuel — Smail'
+    assert composer.windowTitle() == 'Rapport annuel — Sirro Mail'
     composer.subject.setText('')
-    assert composer.windowTitle() == 'Nouveau message — Smail'
+    assert composer.windowTitle() == 'Nouveau message — Sirro Mail'
     composer.files = [Attachment('a.pdf','application/pdf',b'x'*2_400_000), Attachment('b.txt','text/plain',b'y'*3000)]
     composer.show_files()
     assert composer.attachment_label.text() == 'Pièces jointes · 2 · 2,4 Mo' and composer.attachment_label.styleSheet() == ''

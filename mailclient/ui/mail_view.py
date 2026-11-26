@@ -605,7 +605,7 @@ class MailView(QWidget):
         if risky and QMessageBox.warning(
                 self, tr('Fichiers potentiellement dangereux'),
                 tr('Ces fichiers peuvent exécuter du code : ') + ', '.join(risky) + tr('.\n\nLes enregistrer aussi ? '
-                '(Ils ne seront pas ouverts par Smail.) « Non » enregistre seulement les autres.'),
+                '(Ils ne seront pas ouverts par Sirro Mail.) « Non » enregistre seulement les autres.'),
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
             attachments = [a for a in attachments if not dangerous_filename(a.name)]
         saved, failed = 0, []
@@ -639,7 +639,7 @@ class MailView(QWidget):
             return
         if dangerous_filename(attachment.name) or dangerous_filename(Path(path).name):
             result = QMessageBox.warning(self, tr('Fichier potentiellement dangereux'),
-                tr('Ce fichier peut exécuter du code. Enregistrez-le uniquement si vous faites confiance à son origine. Il ne sera pas ouvert par Smail.'),
+                tr('Ce fichier peut exécuter du code. Enregistrez-le uniquement si vous faites confiance à son origine. Il ne sera pas ouvert par Sirro Mail.'),
                 QMessageBox.Save | QMessageBox.Cancel, QMessageBox.Cancel)
             if result != QMessageBox.Save:
                 return

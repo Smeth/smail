@@ -178,7 +178,7 @@ def test_manager_downloads_installs_on_exit_and_forgets_after_update(tmp_path, m
     manager.check(manual=True)
     assert process_until(lambda: window.banners)
     title, action, callback = window.banners[-1]
-    assert title == 'Smail 1.2.0 est prêt' and action == 'Redémarrer maintenant'
+    assert title == 'Sirro Mail 1.2.0 est prêt' and action == 'Redémarrer maintenant'
     assert informed == ['Mise à jour prête']  # Vérification demandée : réponse visible.
     assert (tmp_path / 'updates' / NAME).read_bytes() == INSTALLER
     callback()  # « Redémarrer maintenant » : fermeture demandée, relance après installation.
@@ -220,14 +220,14 @@ def test_up_to_date_and_unreachable(tmp_path, monkeypatch):
     monkeypatch.setattr(updater, 'check', lambda current: None)
     manager.check(manual=True)
     assert process_until(lambda: not manager.checking)
-    assert window.bar.currentMessage() == 'Smail 1.2.0 est à jour.'
-    assert informed == [('Smail est à jour', 'Vous utilisez la dernière version publiée de Smail (1.2.0).')]
+    assert window.bar.currentMessage() == 'Sirro Mail 1.2.0 est à jour.'
+    assert informed == [('Sirro Mail est à jour', 'Vous utilisez la dernière version publiée de Sirro Mail (1.2.0).')]
     def offline(current):
         raise OSError('réseau indisponible')
     monkeypatch.setattr(updater, 'check', offline)
     manager.check()  # Vérification automatique : silencieuse.
     assert process_until(lambda: not manager.checking)
-    assert window.bar.currentMessage() == 'Smail 1.2.0 est à jour.' and len(informed) == 1
+    assert window.bar.currentMessage() == 'Sirro Mail 1.2.0 est à jour.' and len(informed) == 1
     manager.check(manual=True)  # Demandée : l’échec est expliqué.
     assert process_until(lambda: not manager.checking)
     assert informed[-1][0] == 'Vérification impossible' and 'injoignable' in informed[-1][1]
@@ -246,11 +246,11 @@ def test_about_shows_version_and_update_mode(tmp_path, monkeypatch):
     window = MainWindow(db, None, TLSPolicy(db), auto_load=False)
     try:
         text = window.about_text()
-        assert text.startswith(f'Smail {__version__}\n') and 'depuis les sources' in text and str(tmp_path) in text
+        assert text.startswith(f'Sirro Mail {__version__}\n') and 'depuis les sources' in text and str(tmp_path) in text
         assert 'Développé par Smeth-Dev.' in text and '© 2026 Smeth-Dev' in text and 'PRIVACY.md' in text
         monkeypatch.setattr(updater, 'installed_copy', lambda: True)
         assert 'mises à jour : proposées, installées après votre accord' in window.about_text()
-        assert any(action.text() == 'À propos de Smail' for action in window.command_actions)
+        assert any(action.text() == 'À propos de Sirro Mail' for action in window.command_actions)
     finally:
         window.reader.shutdown()
         window.close()
@@ -291,7 +291,7 @@ def test_ask_mode_downloads_nothing_before_consent(tmp_path, monkeypatch):
     manager.check()  # Vérification automatique : seulement prévenir.
     assert process_until(lambda: window.banners and not manager.checking)
     title, action, accept = window.banners[-1]
-    assert (title, action) == ('Smail 1.2.0 est disponible', 'Télécharger et installer')
+    assert (title, action) == ('Sirro Mail 1.2.0 est disponible', 'Télécharger et installer')
     assert downloads == [] and manager.ready is None and not (tmp_path / 'updates').exists()
     asked = []
     manager.ask = lambda title, text: (asked.append(text), False)[1]  # Vérification manuelle : refus.
@@ -299,8 +299,8 @@ def test_ask_mode_downloads_nothing_before_consent(tmp_path, monkeypatch):
     assert process_until(lambda: asked and not manager.checking)
     assert 'Nouveautés' in asked[0] and 'Télécharger maintenant (0 Mo)' in asked[0] and downloads == []
     accept()  # « Télécharger et installer ».
-    assert window.banners[-1][0] == 'Téléchargement de Smail 1.2.0…'
+    assert window.banners[-1][0] == 'Téléchargement de Sirro Mail 1.2.0…'
     assert process_until(lambda: manager.ready is not None)
-    assert downloads == ['1.2.0'] and window.banners[-1][:2] == ('Smail 1.2.0 est prêt', 'Redémarrer maintenant')
+    assert downloads == ['1.2.0'] and window.banners[-1][:2] == ('Sirro Mail 1.2.0 est prêt', 'Redémarrer maintenant')
     db.set_setting('update_mode', 'off')
     assert not manager.enabled()

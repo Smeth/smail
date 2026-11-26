@@ -64,7 +64,7 @@ def export(db, password: str) -> bytes:
 def read(data: bytes, password: str) -> dict:
     """Contenu d’une sauvegarde ; BackupError si le fichier n’en est pas une, est abîmé ou si le mot de passe est faux."""
     if not data.startswith(MAGIC) or len(data) < len(MAGIC) + 17:
-        raise BackupError(tr('Ce fichier n’est pas une sauvegarde de Smail.'))
+        raise BackupError(tr('Ce fichier n’est pas une sauvegarde de Sirro Mail.'))
     salt, token = data[len(MAGIC):len(MAGIC) + 16], data[len(MAGIC) + 16:]
     try:
         payload = json.loads(zlib.decompress(Fernet(_key(password or '', salt)).decrypt(token)).decode('utf-8'))
@@ -73,7 +73,7 @@ def read(data: bytes, password: str) -> dict:
     except (zlib.error, ValueError, UnicodeDecodeError):
         raise BackupError(tr('Sauvegarde illisible.')) from None
     if not isinstance(payload, dict) or payload.get('format') != FORMAT:
-        raise BackupError(tr('Cette sauvegarde vient d’une version plus récente de Smail : mettez Smail à jour.'))
+        raise BackupError(tr('Cette sauvegarde vient d’une version plus récente de Sirro Mail : mettez Sirro Mail à jour.'))
     return payload
 
 

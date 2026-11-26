@@ -34,7 +34,7 @@ class AccountDialog(QDialog):
         self.name, self.address, self.password = QLineEdit(), QLineEdit(), QLineEdit()
         self.password.setEchoMode(QLineEdit.Password)
         self.name.setPlaceholderText(tr('ex. Marie Dupont ou Livrango'))
-        self.name.setToolTip(tr('Nom affiché à vos destinataires à côté de votre adresse, et dans Smail pour ce compte.'))
+        self.name.setToolTip(tr('Nom affiché à vos destinataires à côté de votre adresse, et dans Sirro Mail pour ce compte.'))
         self.address.setPlaceholderText(tr('vous@exemple.fr'))
         self.password.setToolTip(tr('Gmail, Yahoo et iCloud exigent un « mot de passe d’application » créé dans les réglages '
                                  'de sécurité du compte, ou la connexion OAuth2.'))
@@ -62,7 +62,7 @@ class AccountDialog(QDialog):
         self.quick_buttons = {}
         for provider, text in (('google', N_('Se connecter avec Google')), ('microsoft', N_('Se connecter avec Microsoft'))):
             button = Button(tr(text), self.appearance, 'arrow-up-right', 'Secondary',
-                            tr('Ouvre la page de connexion dans votre navigateur ; Smail ne voit jamais votre mot de passe.'))
+                            tr('Ouvre la page de connexion dans votre navigateur ; Sirro Mail ne voit jamais votre mot de passe.'))
             button.clicked.connect(lambda checked=False, p=provider: self.one_click(p))
             button.setVisible(oauth_apps.available(provider))
             quick_row.addWidget(button)
@@ -250,7 +250,7 @@ class AccountDialog(QDialog):
         provider = oauth_apps.provider_for(found.imap.host)
         if provider and oauth_apps.available(provider) and self.auth.currentIndex() == 0:
             name = 'Google' if provider == 'google' else 'Microsoft'
-            self.detect_status.setText(tr('Compte {name} : le plus simple est « Se connecter avec {name} », sans mot de passe à saisir dans Smail.').format(name=name))
+            self.detect_status.setText(tr('Compte {name} : le plus simple est « Se connecter avec {name} », sans mot de passe à saisir dans Sirro Mail.').format(name=name))
 
     def preset(self):
         """Fournisseurs connus : réglages immédiats, sans réseau."""
@@ -352,7 +352,7 @@ class AccountDialog(QDialog):
             return
         self.oauth_cancelled.clear()
         self.set_busy(True)
-        self.status.setText(tr('Connectez-vous et autorisez Smail dans votre navigateur (3 minutes au plus). Annuler permet d’interrompre.'))
+        self.status.setText(tr('Connectez-vous et autorisez Sirro Mail dans votre navigateur (3 minutes au plus). Annuler permet d’interrompre.'))
         self.runner.run(lambda: self.oauth.authorize(account, self.oauth_cancelled),
                         lambda _: self.finished_test(tr('Connexion autorisée. Cliquez sur « Enregistrer » pour terminer.')), self.finished_test)
 

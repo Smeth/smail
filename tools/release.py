@@ -44,7 +44,7 @@ def main(arguments):
     INIT.write_bytes(INIT.read_bytes().replace(f"__version__ = '{current}'".encode(), f"__version__ = '{number}'".encode()))
     git('add', str(INIT), str(CHANGELOG))
     git('commit', '-m', f'Version {number}')
-    git('tag', '-a', f'v{number}', '-m', f'Smail {number}')
+    git('tag', '-a', f'v{number}', '-m', f'Sirro Mail {number}')
     branch = git('rev-parse', '--abbrev-ref', 'HEAD', capture=True)
     if push:
         git('push', 'origin', branch)
