@@ -5,9 +5,10 @@ Textes prêts à copier pour les annuaires et sites de téléchargement. La fich
 
 Images (générées, non versionnées) :
 
-- logo 512 × 512 : `dist/uptodown/smail-icone-512.png` (rendu de `tools/make_icon.py`) ;
+- logo : `mailclient/ui/assets/sirro-mail.svg` (source) ; PNG 512 et 300 px dans `dist/visuels-sirro-mail/` ;
 - captures : `python tools/store_screenshots.py` (français) et `--lang en` (anglais) ;
-- bannières 1024 × 500 (Uptodown « Featured ») : `dist/uptodown/FRANCAIS/banniere/`, `dist/uptodown/ENGLISH/banner/`.
+- bannières 1024 × 500 (Uptodown « Featured ») et captures en JPEG rangées par langue :
+  `dist/visuels-sirro-mail/FRANCAIS/` et `dist/visuels-sirro-mail/ENGLISH/`.
 
 ## AlternativeTo (alternativeto.net) — à créer après l’approbation du Store et d’Uptodown
 
@@ -20,7 +21,7 @@ Annuaire d’alternatives : la fiche renvoie vers les liens de téléchargement 
 | Plateforme | Windows |
 | Licence | Free, Open Source (MIT) |
 | Catégorie | Online Services › Email Clients |
-| Logo | `dist/uptodown/smail-icone-512.png` |
+| Logo | `dist/visuels-sirro-mail/sirro-mail-icone-512.png` |
 | Captures | les 4 captures anglaises |
 | Liens de téléchargement | Microsoft Store (`https://apps.microsoft.com/detail/9NZG6PT58G5J`), Uptodown (lien de la fiche une fois publiée), GitHub releases (`https://github.com/Smeth/smail/releases/latest`) |
 

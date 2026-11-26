@@ -76,3 +76,18 @@ def test_single_visible_application_with_its_startup_task():
     assert all(node.getAttribute('AppListEntry') != 'none' for node in document.getElementsByTagName('uap:VisualElements'))
     assert applications[0].getElementsByTagName('desktop:StartupTask')[0].getAttribute('Enabled') == 'false'
     assert applications[0].getElementsByTagName('uap:Protocol')
+
+
+def test_logo_renders_without_fonts():
+    """Logo Sirro Mail : SVG autonome (lettres en tracés), dessiné à l’identique dans la CI sans polices système."""
+    from PySide6.QtCore import QByteArray
+    from PySide6.QtGui import QImage
+    from PySide6.QtSvg import QSvgRenderer
+    from mailclient.tests.test_ui import APP  # noqa: F401
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools'))
+    from make_icon import LOGO, render
+    source = LOGO.read_text(encoding='utf-8')
+    assert '<text' not in source and '--' not in source.split('<!--', 1)[1].split('-->', 1)[0]  # XML valide, sans police.
+    assert QSvgRenderer(QByteArray(source.encode('utf-8'))).isValid()
+    image = QImage.fromData(render(64))
+    assert image.width() == 64 and image.pixelColor(32, 32).alpha() == 255  # Pas d’image vide.

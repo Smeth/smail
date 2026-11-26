@@ -2,7 +2,6 @@
 from mailclient.i18n import tr
 from PySide6.QtWidgets import QApplication
 from mailclient.ui.fonts import configure_fonts
-from mailclient.ui.icons import icon
 from mailclient.ui.theme import Theme, VARIANTS, ACCENTS
 from PySide6.QtGui import QColor, QGuiApplication, QPalette
 import re
@@ -113,7 +112,10 @@ def install_theme(database) -> Theme:
             app.setFont(font)
         theme.setParent(app)
         app.smail_theme = theme
-        theme.changed.connect(lambda: app.setWindowIcon(icon('mail', theme.colors['accent'])))
+        # Logo Sirro Mail (enveloppe et pastille SM) pour toutes les fenêtres, la barre des tâches et la zone de notification.
+        from pathlib import Path
+        from PySide6.QtGui import QIcon
+        app.setWindowIcon(QIcon(str(Path(__file__).parent / 'assets' / 'smail.ico')))
 
     variant = database.setting('ui_style', 1)
     density = database.setting('ui_density', 'Normale')
