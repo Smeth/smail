@@ -165,3 +165,12 @@ def test_spell_checker_only_where_the_dictionary_is_reliable():
     from mailclient.ui.spelling import Speller
     assert Speller(language='fr').available and Speller(language='en').available
     assert not Speller(language='es').available and not Speller(language='tr').available
+
+
+def test_turkish_capitals_keep_the_dotted_i():
+    try:
+        i18n.set_language('tr')
+        assert i18n.upper('Nisan · Klasik') == 'NİSAN · KLASİK' and i18n.upper('Bu ayın başı') == 'BU AYIN BAŞI'
+    finally:
+        i18n.set_language('fr')
+    assert i18n.upper('Aujourd’hui') == 'AUJOURD’HUI'

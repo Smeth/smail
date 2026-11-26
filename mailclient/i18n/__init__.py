@@ -39,6 +39,11 @@ def N_(text: str) -> str:
 MONTH_YEAR = None  # Voir display_group().
 
 
+def upper(text: str) -> str:
+    """Majuscules selon la langue : en turc, « i » devient « İ » (« Nisan » -> « NİSAN », pas « NISAN »)."""
+    return (text.replace('i', 'İ') if _current == 'tr' else text).upper()
+
+
 def subject_text(value) -> str:
     """Objet affiché : « (Sans objet) » dans la langue de l’interface, y compris pour les objets par défaut enregistrés
     en français dans le cache (l’analyseur ne dépend pas de la langue)."""

@@ -1,5 +1,5 @@
 """Composants visuels réutilisables, découplés de tout service métier."""
-from mailclient.i18n import tr
+from mailclient.i18n import tr, upper
 import re
 from PySide6.QtCore import Qt, QSize, QRectF, QPropertyAnimation, QEasingCurve, QTimer
 from PySide6.QtGui import QColor, QPainter, QFont, QPen, QFontMetrics
@@ -279,7 +279,7 @@ class MailDelegate(QStyledItemDelegate):
             painter.setFont(ui_font(8, QFont.Bold))
             painter.setPen(QColor(t['muted']))
             from mailclient.i18n import display_group
-            text = display_group(header).upper() + (f'  ({index.data(GROUP_COUNT_ROLE)})' if collapsed else '')
+            text = upper(display_group(header)) + (f'  ({index.data(GROUP_COUNT_ROLE)})' if collapsed else '')
             painter.drawText(QRectF(option.rect.left()+26, option.rect.top()+6, option.rect.width()-42, HEADER_HEIGHT-8),
                              Qt.AlignLeft|Qt.AlignBottom, text)
             if collapsed:

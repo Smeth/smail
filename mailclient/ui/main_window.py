@@ -262,6 +262,7 @@ class MainWindow(QMainWindow):
         for widget in (self.sidebar, self.list_panel, self.reader):
             split.addWidget(widget)
         split.setSizes([230,430,740])
+        self.fit_sidebar()
         layout.addWidget(split, 1)
         self.setCentralWidget(root)
         from mailclient.ui.toast import Toast
@@ -1818,6 +1819,15 @@ class MainWindow(QMainWindow):
         label = next((label for name, label in folders if name == row.get('folder')), row.get('folder', ''))
         return self.is_special(row.get('folder', ''), label, 'junk')
 
+    def fit_sidebar(self):
+        """Largeur minimale de la colonne des dossiers : au moins celle de ses boutons, dans la langue et la taille
+        de texte actuelles (« Recibidos unificados », « Birleşik Gelen Kutusu » sont plus longs qu’en français)."""
+        zoom = getattr(self.appearance, 'text_scale', 1.0)
+        margins = self.sidebar.box.contentsMargins()
+        buttons = max(button.sizeHint().width() for button in (self.compose_button, self.unified_button))
+        self.sidebar.setMinimumWidth(max(round(190 * zoom), buttons + margins.left() + margins.right() + 4))
+        self.sidebar.setMaximumWidth(max(round(285 * zoom), self.sidebar.minimumWidth()))
+
     def in_drafts(self):
         current = self.current_folder()
         return current is not None and self.is_special(*current, 'drafts')
@@ -2326,6 +2336,7 @@ class MainWindow(QMainWindow):
         zoom = getattr(self.appearance, 'text_scale', 1.0)
         sizes = {1:[230,430,740],2:[270,420,710],3:[210,475,715]}[self.appearance.variant]
         self.splitter.setSizes([round(sizes[0] * zoom), round(sizes[1] * zoom), sizes[2]])
+        self.fit_sidebar()
         self.reader.set_dark(self.appearance.dark)
         self.table.doItemsLayout()
         self.table.viewport().update()

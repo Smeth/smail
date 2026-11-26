@@ -96,6 +96,9 @@ class AccountDialog(QDialog):
         for protocol in ('imap', 'smtp'):
             group = QGroupBox(protocol.upper())
             fields = QFormLayout(group)
+            # Libellés au-dessus des champs : les deux serveurs tiennent côte à côte dans toutes les langues
+            # (« Type de connexion chiffrée » à côté du champ débordait de la fenêtre).
+            fields.setRowWrapPolicy(QFormLayout.WrapAllRows)
             host = QLineEdit()
             host.setAccessibleName(tr('Serveur ')+protocol.upper())
             host.textEdited.connect(self.servers_edited)

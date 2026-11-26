@@ -1,4 +1,4 @@
-from mailclient.i18n import tr
+from mailclient.i18n import tr, upper
 from PySide6.QtCore import Qt, QEvent
 from PySide6.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QScrollArea, QLineEdit, QListWidget, QListWidgetItem
 from mailclient.ui.components import label, Card, Button, later
@@ -27,7 +27,7 @@ class Dialog(QDialog):
         self.refresh()
 
     def refresh(self):
-        self.eyebrow.setText(tr('SIRRO MAIL  /  0{variant} · {valeur}').format(variant=self.theme.variant, valeur=VARIANTS[self.theme.variant][0].upper()))
+        self.eyebrow.setText(tr('SIRRO MAIL  /  0{variant} · {valeur}').format(variant=self.theme.variant, valeur=upper(tr(VARIANTS[self.theme.variant][0]))))
 
     def footer(self, primary='Enregistrer', callback=None, cancel='Annuler'):
         row = QHBoxLayout()

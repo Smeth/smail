@@ -21,6 +21,7 @@ from mailclient import i18n  # noqa: E402
 i18n.set_language(LANG)  # Avant l’interface, comme au lancement de Smail.
 
 from mailclient.tests.test_ui import APP, process_until  # noqa: E402
+i18n.install_qt_translations(APP)  # Dates et boutons standard de Qt dans la langue choisie, comme au lancement.
 from mailclient.core.accounts import Account, Server  # noqa: E402
 from mailclient.core.parser import Mail  # noqa: E402
 from mailclient.core.service import MailService  # noqa: E402

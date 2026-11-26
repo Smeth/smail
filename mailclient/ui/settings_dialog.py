@@ -25,9 +25,10 @@ class SettingsDialog(QDialog):
         row = QHBoxLayout()
         self.nav = QListWidget()
         self.nav.setObjectName('SettingsNav')
-        self.nav.setFixedWidth(190)
         self.nav.setAccessibleName(tr('Catégories des préférences'))
         self.nav.addItems([tr(page) for page in self.PAGES])  # Pages identifiées en français.
+        # Assez large pour la page au nom le plus long, dans chaque langue.
+        self.nav.setFixedWidth(max(190, max(self.nav.fontMetrics().horizontalAdvance(tr(page)) for page in self.PAGES) + 48))
         self.pages = QStackedWidget()
         from mailclient.ui.rules_dialog import FiltersPage
         owner = self.parent()
@@ -112,6 +113,10 @@ class SettingsDialog(QDialog):
         for key, text in MODE_LABELS.items():
             self.update_mode.addItem(text, key)
         self.update_mode.setCurrentIndex(self.update_mode.findData(update_mode(self.database)))
+        # Peut se rétrécir (l’option la plus longue élargissait toute la page) ; le menu reste assez large pour tout lire.
+        self.update_mode.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.update_mode.setMinimumContentsLength(24)
+        self.update_mode.view().setMinimumWidth(max(self.update_mode.fontMetrics().horizontalAdvance(text) for text in MODE_LABELS.values()) + 40)
         self.update_mode.setToolTip(tr('Vérifiées toutes les 6 heures sur GitHub ; une mise à jour n’est installée que si sa '
                                     'signature est valide.'))
         form = QFormLayout()
