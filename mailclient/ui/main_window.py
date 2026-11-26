@@ -1916,7 +1916,7 @@ class MainWindow(QMainWindow):
                 fields = reply_fields(self.reader.mail, account, mode)
             fields['origin'] = dict({key: row.get(key) for key in ('account', 'folder', 'uid', 'uidvalidity', 'server')},
                                     flag='forwarded' if mode in ('forward', 'forward_attachment') else 'answered')
-        if mode and self.database.setting('reply_location', 'inline') == 'inline' and self.reader.mail is not None:
+        if mode and self.database.setting('reply_location', 'window') == 'inline' and self.reader.mail is not None:
             window = ComposeWindow(self.service, self.accounts, account, fields, parent=self, offline=self.offline.isChecked)
             self.composers.add(window)
             window.popOutRequested.connect(lambda: self.pop_out_compose(window))

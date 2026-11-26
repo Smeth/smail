@@ -185,14 +185,16 @@ def test_open_in_window_and_reply_from_it(window):
 
 
 def test_reply_opens_under_the_message_then_in_its_own_window(window):
-    """Réglage par défaut : la réponse s’écrit dans le volet de lecture ; « Ouvrir dans une fenêtre » garde tout."""
+    """Réglage « dans le volet de lecture » : la réponse s’écrit sous le message ; « Ouvrir dans une fenêtre » garde tout."""
+    window.database.set_setting('reply_location', 'inline')
     window.table.setCurrentRow(0)
     assert process_until(lambda: not window.busy and window.reader.mail is not None)
     window.compose('reply')
     composer = window.reader.inline_compose
     assert composer is not None and composer.inline and not composer.isWindow()
     assert window.reader.message_card.isVisibleTo(window.reader) and composer.isVisibleTo(window.reader)  # Les deux, comme Outlook.
-    assert composer.parent() is window.reader.compose_split
+    assert composer.parent() is window.reader.compose_scroll.widget()  # Message puis réponse, un seul défilement.
+    assert window.reader.tabs.maximumHeight() == window.reader.tabs.minimumHeight()  # Message en entier, sans défilement interne.
     assert composer.subject.text() == 'Re: Sujet 5' and composer.inline_bar.isVisibleTo(composer)
     assert not composer.subject.isVisibleTo(composer)  # Intégrée : objet « Re: » rempli, ligne masquée (comme Outlook).
     composer.body.insertPlainText('Réponse rapide')
@@ -206,6 +208,7 @@ def test_reply_opens_under_the_message_then_in_its_own_window(window):
 
 
 def test_reading_another_message_closes_the_inline_reply_and_keeps_its_draft(window):
+    window.database.set_setting('reply_location', 'inline')
     window.table.setCurrentRow(0)
     assert process_until(lambda: not window.busy and window.reader.mail is not None)
     window.compose('reply')
@@ -217,9 +220,9 @@ def test_reading_another_message_closes_the_inline_reply_and_keeps_its_draft(win
     assert window.reader.message_card.isVisibleTo(window.reader)
 
 
-def test_reply_in_a_new_window_when_chosen_in_settings(window):
+def test_reply_in_a_new_window_by_default(window):
     from mailclient.ui.compose_window import ComposeWindow
-    window.database.set_setting('reply_location', 'window')
+    assert window.database.setting('reply_location') is None  # Réglage jamais choisi : nouvelle fenêtre.
     window.table.setCurrentRow(0)
     assert process_until(lambda: not window.busy and window.reader.mail is not None)
     window.compose('reply')

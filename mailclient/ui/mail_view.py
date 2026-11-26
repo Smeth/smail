@@ -397,8 +397,17 @@ class MailView(QWidget):
         self.store = None  # Base des réglages (fenêtre principale) : le choix fond clair / sombre est retenu.
         self.web.page().link_clicked = self.open_link
         self.inline_compose = None  # Réponse ouverte sous le message (réglage « dans le volet de lecture »).
-        self.compose_split = None  # Message au-dessus, réponse dessous, pendant une réponse intégrée.
+        self.compose_scroll = None  # Message puis réponse, un seul défilement, pendant une réponse intégrée.
+        self.reveal_timer = QTimer(self)
+        self.reveal_timer.setSingleShot(True)
+        self.reveal_timer.setInterval(300)
+        self.reveal_timer.timeout.connect(self.reveal_reply)
+        self.web.page().contentsSizeChanged.connect(self.fit_message)
+        self.tabs.currentChanged.connect(self.fit_message)
         self.web.page().linkHovered.connect(self.link_hovered)
+        self.web.installEventFilter(self)
+        self.text.viewport().installEventFilter(self)
+        QTimer.singleShot(0, self, self.watch_web_wheel)
         self.link_texts = {}
         self.clear()
 
@@ -477,62 +486,95 @@ class MailView(QWidget):
         self.thread_after_card.setVisible(visible and current < len(entries) - 1)
 
     def show_compose(self, window):
-        """Rédaction intégrée sous le message, comme dans Outlook ; le message reste lisible au-dessus."""
+        """Rédaction intégrée, comme Outlook : le message en entier, puis la réponse, dans un seul défilement."""
+        from PySide6.QtWidgets import QFrame, QScrollArea
         self.close_compose()
         self.inline_compose = window
-        window.setParent(self, Qt.Widget)
         window.set_inline(True)
-        # Comme Outlook : le message reste lisible au-dessus, la réponse s’écrit dessous ; la séparation se déplace
-        # à la souris pour donner plus de place à l’un ou à l’autre.
-        from PySide6.QtWidgets import QSplitter
         layout = self.layout()
-        self.compose_split = QSplitter(Qt.Vertical)
-        self.compose_split.setObjectName('ReaderComposeSplit')
-        self.compose_split.setChildrenCollapsible(False)
-        self.compose_split.setHandleWidth(10)
-        layout.insertWidget(layout.indexOf(self.message_card), self.compose_split, 1)
-        self.compose_split.addWidget(self.message_card)
-        self.compose_split.addWidget(window)
+        self.compose_scroll = QScrollArea()
+        self.compose_scroll.setObjectName('ReaderComposeScroll')
+        self.compose_scroll.setFrameShape(QFrame.NoFrame)
+        self.compose_scroll.setWidgetResizable(True)
+        self.compose_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        column = QWidget()
+        column.setObjectName('ReaderComposeColumn')
+        column_layout = QVBoxLayout(column)
+        column_layout.setContentsMargins(0, 0, 0, 0)
+        column_layout.setSpacing(10)
+        layout.insertWidget(layout.indexOf(self.message_card), self.compose_scroll, 1)
+        column_layout.addWidget(self.message_card)
+        column_layout.addWidget(window)
+        self.compose_scroll.setWidget(column)
         self.message_card.show()
-        # Message compacté pendant la réponse : bandeaux masqués, quelques lignes de contenu au minimum.
-        self.compose_hidden = [w for w in (self.remote_banner, self.unsubscribe_banner) if not w.isHidden()]
-        for widget in self.compose_hidden:
-            widget.hide()
-        self.tabs.setMinimumHeight(60)
         for widget in (self.thread_card, self.thread_after_card):
             widget.hide()
         self.reply_bar.hide()  # Déjà en train de répondre.
+        # La réponse garde une vraie zone de saisie ; le message prend la hauteur de son contenu (fit_message).
+        window.setMinimumHeight(max(window.minimumSizeHint().height(), 440))
+        self.tabs.setMinimumHeight(80)  # Petite d’abord : la page mesurée est alors celle du contenu.
+        self.tabs.setMaximumHeight(80)
+        QTimer.singleShot(0, self, self.fit_message)
         window.closed.connect(lambda: self.release_compose(window))
         window.show()
-        split = self.compose_split
+        self.reveal_compose = True  # Hauteur du message stabilisée : la réponse entière à l’écran.
+        self.reveal_timer.start()
 
-        def share():  # Après la mise en page : message 40 %, réponse 60 % (la réponse garde sa taille utile).
-            if isValid(split) and split is self.compose_split:
-                total = split.height()
-                wanted = max(window.minimumSizeHint().height(), round(total * 0.6))
-                split.setSizes([max(total - wanted, 1), wanted])
-        QTimer.singleShot(0, self, share)
+    def reveal_reply(self):
+        if getattr(self, 'reveal_compose', False) and self.inline_compose is not None and self.compose_scroll is not None:
+            self.reveal_compose = False
+            self.compose_scroll.ensureWidgetVisible(self.inline_compose, 0, 0)
+
+    def fit_message(self, *_):
+        """Pendant une réponse intégrée : le message s’affiche en entier (pas de défilement interne), c’est tout le
+        volet qui défile."""
+        if getattr(self, 'compose_scroll', None) is None:
+            return
+        if self.tabs.currentIndex() == 0:
+            # Hauteur de la page + cadre des onglets : point fixe (la page mesure au moins la hauteur de la vue, une
+            # marge ajoutée à chaque mesure la ferait grandir sans fin).
+            frame = max(0, self.tabs.height() - self.web.height()) if self.web.height() > 0 else 4
+            height = int(self.web.page().contentsSize().height() * self.web.zoomFactor()) + frame
+        else:
+            document = self.text.document()
+            height = document.lineCount() * self.text.fontMetrics().lineSpacing() + 24
+        height = int(min(max(height, 80), 20000))
+        # Écart de plus de 2 px seulement : avec la mise à l’échelle de Windows, chaque arrondi ajoute une fraction de
+        # pixel à la page (au moins aussi haute que sa vue) et la ferait grandir pas à pas, sans fin.
+        if abs(height - self.tabs.maximumHeight()) > 2 or self.tabs.minimumHeight() != self.tabs.maximumHeight():
+            self.tabs.setMinimumHeight(height)
+            self.tabs.setMaximumHeight(height)
+        if getattr(self, 'reveal_compose', False) and self.inline_compose is not None:
+            self.reveal_timer.start()  # La page grandit en plusieurs fois : on descend quand elle est stable.
+
+    def eventFilter(self, watched, event):
+        """Molette au-dessus du message pendant une réponse intégrée : tout le volet défile."""
+        from PySide6.QtCore import QEvent
+        if event.type() == QEvent.Wheel and getattr(self, 'compose_scroll', None) is not None:
+            bar = self.compose_scroll.verticalScrollBar()
+            bar.setValue(bar.value() - event.angleDelta().y() // 120 * bar.singleStep() * 3 - event.pixelDelta().y())
+            return True
+        return super().eventFilter(watched, event)
 
     def release_compose(self, window):
         """Rédaction fermée ou ouverte dans une fenêtre : le message reprend toute la place."""
         if self.inline_compose is window:
             self.inline_compose = None
-        split = getattr(self, 'compose_split', None)
-        if split is not None and isValid(split):
+        scroll = getattr(self, 'compose_scroll', None)
+        if scroll is not None and isValid(scroll):
             layout = self.layout()
-            layout.insertWidget(layout.indexOf(split), self.message_card, 1)  # Le message reprend sa place.
-            if isValid(window) and window.parent() is split:
+            layout.insertWidget(layout.indexOf(scroll), self.message_card, 1)  # Le message reprend sa place.
+            if isValid(window) and window.parent() is scroll.widget():
                 window.hide()
                 window.setParent(self)  # Gardé en vie : la fenêtre principale peut encore l’ouvrir à part.
-            layout.removeWidget(split)
-            split.deleteLater()
-            self.compose_split = None
+            layout.removeWidget(scroll)
+            scroll.deleteLater()
+        self.compose_scroll = None
+        if isValid(window):
+            window.setMinimumHeight(0)
         self.tabs.setMinimumHeight(180)
+        self.tabs.setMaximumHeight(16777215)
         self.reply_bar.show()
-        for widget in getattr(self, 'compose_hidden', []):
-            if self.mail is not None:
-                widget.show()
-        self.compose_hidden = []
         if self.mail is not None and self.inline_compose is None:
             self.message_card.show()
             self.thread_card.setVisible(self.thread_current >= 0)
@@ -723,6 +765,13 @@ class MailView(QWidget):
         self.update_paper_button()
         if self.mail is not None:
             self.render_html(self.interceptor.remote)
+
+    def watch_web_wheel(self):
+        """La molette arrive au widget de rendu de WebEngine (créé après l’affichage), pas à la vue elle-même."""
+        if not self.disposed and isValid(self.web) and self.web.focusProxy() is not None:
+            self.web.focusProxy().installEventFilter(self)
+        elif not self.disposed:
+            QTimer.singleShot(500, self, self.watch_web_wheel)
 
     def link_hovered(self, url):
         """Adresse réelle d’un lien au survol (le texte affiché peut mentir)."""
