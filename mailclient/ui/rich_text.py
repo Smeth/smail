@@ -188,8 +188,10 @@ class RichTextEdit(QTextEdit):
 
     def apply_link_color(self):
         """Liens dans la couleur d’accent du thème (la palette Qt par défaut est peu lisible sur nos fonds)."""
-        palette = QApplication.palette()
-        palette.setColor(QPalette.Link, palette.color(QPalette.Highlight))
+        # Seule la couleur des liens est fixée : copier toute la palette figerait le fond et le texte du thème du
+        # moment (zone de saisie restée blanche après un passage au thème sombre).
+        palette = QPalette()
+        palette.setColor(QPalette.Link, QApplication.palette().color(QPalette.Highlight))
         self.setPalette(palette)
 
     def setHtml(self, text):
@@ -484,7 +486,11 @@ class FormatBar(QWidget):
     def current_size(self, fmt) -> float:
         if fmt.hasProperty(QTextFormat.Property.FontPointSize) and fmt.fontPointSize() > 0:
             return round(fmt.fontPointSize() * 2) / 2
-        return round((self.editor.font().pointSizeF() or 10) * 2) / 2
+        from PySide6.QtGui import QFontInfo
+        size = self.editor.font().pointSizeF()
+        if size <= 0:  # Police du thème en pixels : taille réellement affichée, en points.
+            size = QFontInfo(self.editor.font()).pointSizeF()
+        return round((size if size > 0 else 10) * 2) / 2
 
     # Actions ---------------------------------------------------------------------------------------------------
 

@@ -244,3 +244,20 @@ def test_pasted_colors_are_dropped_but_server_draft_styles_kept():
     assert clean_qt_html(source) == '<div>Blanc ici</div>'  # Texte d’un site sombre : jamais blanc sur blanc.
     kept = clean_qt_html(source, keep_styles=True)
     assert 'text-align: center' in kept and 'color: #ffffff' in kept and 'Georgia' in kept
+
+
+def test_editor_follows_the_theme_and_shows_a_real_font_size():
+    """Taille du thème en pixels : jamais « -1 » ; changement de thème : le fond de la saisie suit (palette non figée)."""
+    from PySide6.QtGui import QColor, QPalette
+    from PySide6.QtWidgets import QApplication
+    editor, bar = editor_with_bar()
+    assert bar.current_size(editor.currentCharFormat()) > 0 and not bar.size_box.currentText().startswith('-')
+    previous = QApplication.palette()
+    changed = QPalette(previous)
+    changed.setColor(QPalette.Base, QColor('#123456'))
+    try:
+        QApplication.setPalette(changed)
+        APP.processEvents()
+        assert editor.palette().color(QPalette.Base).name() == '#123456'
+    finally:
+        QApplication.setPalette(previous)

@@ -85,6 +85,12 @@ class QuotePreview(QTextBrowser):
         self.setOpenLinks(False)
         self.setOpenExternalLinks(False)
         self.setFocusPolicy(Qt.ClickFocus)
+        # Page claire, comme dans le lecteur : la citation garde les couleurs du message d’origine, souvent prévues
+        # pour un fond blanc (illisibles sur le thème sombre).
+        self.setObjectName('QuotePaper')
+        self.setStyleSheet('QTextBrowser#QuotePaper { background: #ffffff; color: #202124; border: 1px solid #d0d5dd; '
+                           'border-radius: 8px; padding: 6px; }')
+        self.document().setDefaultStyleSheet('a { color: #0b57d0; }')  # Liens lisibles sur la page claire.
 
     def loadResource(self, kind, url):
         from mailclient.ui.components import safe_resource
