@@ -140,16 +140,22 @@ $packageArgs = @{{
 }}
 Install-ChocolateyPackage @packageArgs
 ''', encoding='utf-8')
-    (folder / 'tools' / 'chocolateyuninstall.ps1').write_text('''$ErrorActionPreference = 'Stop'
+    (folder / 'tools' / 'chocolateyuninstall.ps1').write_text(r'''$ErrorActionPreference = 'Stop'
 
-# Désinstallation par le désinstallateur Inno Setup (vos messages restent sur le serveur). Nom affiché :
-# « Sirro Mail » depuis le renommage, « Smail » pour les versions précédentes.
-[array]$keys = @(Get-UninstallRegistryKey -SoftwareName 'Sirro Mail*') + @(Get-UninstallRegistryKey -SoftwareName 'Smail*')
-foreach ($key in $keys) {
-  if ($key.UninstallString) {
-    Uninstall-ChocolateyPackage -PackageName $env:ChocolateyPackageName -FileType 'exe' `
-      -SilentArgs '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -File ($key.UninstallString -replace '"', '')
-  }
+# Désinstallation par le désinstallateur Inno Setup de Sirro Mail (vos messages restent sur le serveur).
+# Seule la clé de son identifiant d'installation est lue, et le programme lancé doit être son désinstallateur :
+# un autre logiciel au nom proche ne peut pas être exécuté avec les droits administrateur.
+$id = '{BEC3FF36-BEB3-4906-94C3-4C842D3CAA1B}_is1'
+$roots = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+         'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+         'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+foreach ($root in $roots) {
+  $key = Get-ItemProperty -LiteralPath (Join-Path $root $id) -ErrorAction SilentlyContinue
+  if (-not $key -or -not $key.UninstallString) { continue }
+  $file = $key.UninstallString -replace '"', ''
+  if ($file -notmatch '\\Smail\\unins\d{3}\.exe$' -or -not (Test-Path -LiteralPath $file)) { continue }
+  Uninstall-ChocolateyPackage -PackageName $env:ChocolateyPackageName -FileType 'exe' `
+    -SilentArgs '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -File $file
 }
 ''', encoding='utf-8')
     return folder

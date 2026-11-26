@@ -1,6 +1,6 @@
 """Visionneuse isolée ; aucun lien ni téléchargement WebEngine autorisé."""
 from mailclient.ui.view_models import human_size
-from mailclient.i18n import tr, N_
+from mailclient.i18n import tr, N_, subject_text
 from mailclient.ui.components import safe_rich
 from pathlib import Path
 from html.parser import HTMLParser
@@ -89,9 +89,13 @@ def print_document(mail):
     rows = [(tr('De'), mail.sender), (tr('À'), mail.recipients), (tr('Cc'), mail.cc), (tr('Date'), mail.date)]
     header = ''.join(f'<tr><td style="color:#56657a;padding-right:12px">{name}</td><td>{html_module.escape(value)}</td></tr>'
                      for name, value in rows if value)
-    document = QTextDocument()
+    class SafeDocument(QTextDocument):  # Impression : aucune ressource externe (fichier, partage réseau).
+        def loadResource(self, kind, url):
+            from mailclient.ui.components import safe_resource
+            return safe_resource(kind, url)
+    document = SafeDocument()
     document.setDefaultStyleSheet('body{font-family:"Segoe UI",Arial,sans-serif;font-size:11pt}')
-    document.setHtml(f'<h2>{html_module.escape(mail.subject or tr("(Sans objet)"))}</h2><table>{header}</table><hr>{body}'
+    document.setHtml(f'<h2>{html_module.escape(subject_text(mail.subject))}</h2><table>{header}</table><hr>{body}'
                      + (f'<p style="color:#56657a">{tr("Pièces jointes :")} {html_module.escape(", ".join(a.name for a in mail.attachments))}</p>'
                         if mail.attachments else ''))
     return document
@@ -196,8 +200,8 @@ class MailView(QWidget):
             response.addWidget(button)
         self.more_button = Button('…',self.theme,tooltip=tr('Autres actions et mode de lecture'))
         self.more_button.setObjectName('ReaderMore')
-        self.more_button.setFixedSize(36,32)
-        self.more_button.setMinimumHeight(32)
+        self.more_button.setMinimumSize(36,32)  # Pas de taille fixe : « … » et la flèche du menu restent entiers à 150 %.
+        self.more_button.setSizePolicy(QSizePolicy.Fixed,QSizePolicy.Fixed)
         self.more_button.setMenu(self.more_menu)
         response.addWidget(self.more_button)
         header_actions.addLayout(response)
@@ -442,7 +446,7 @@ class MailView(QWidget):
         self.message_card.show()
         self.metadata.show()
         self.subject.show()
-        self.subject.setText(mail.subject or '(Sans objet)')
+        self.subject.setText(subject_text(mail.subject))
         self.subject.setToolTip(safe_rich(mail.subject))
         self.fit_subject()
         name,address = parseaddr(mail.sender)

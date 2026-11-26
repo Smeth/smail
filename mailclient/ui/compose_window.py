@@ -83,7 +83,8 @@ class QuotePreview(QTextBrowser):
         self.setFocusPolicy(Qt.ClickFocus)
 
     def loadResource(self, kind, url):
-        return None  # Ni fichier local, ni partage réseau, ni Internet (le HTML est déjà nettoyé).
+        from mailclient.ui.components import safe_resource
+        return safe_resource(kind, url)  # Ni fichier local, ni partage réseau, ni Internet.
 
 
 class ComposeWindow(QDialog):
@@ -279,7 +280,8 @@ class ComposeWindow(QDialog):
         self.send_button.clicked.connect(self.send)
         self.server_button.clicked.connect(self.save_server_draft)
         QShortcut(QKeySequence('Ctrl+Return'),self,activated=lambda:None if self.countdown else self.send())
-        self.debounce.start()
+        # Rien n’a encore été modifié : fermer tout de suite ne laisse pas de brouillon vide (ou de réponse non écrite).
+        self.saved_revision = self.revision
         self.setAcceptDrops(True)
         self.to.setFocus()
 
@@ -756,6 +758,8 @@ class ComposeWindow(QDialog):
             self.set_busy(False)
             if draft:
                 self.server_draft = location  # La prochaine copie remplacera celle-ci.
+                if hasattr(self.parent(), 'drafts_changed'):
+                    self.parent().drafts_changed()  # Dossier Brouillons affiché : la nouvelle version y apparaît.
             self.status.setText(tr('Brouillon enregistré sur le serveur (il remplace la version précédente).') if draft and previous else
                                 tr('Copie enregistrée sur le serveur.') if draft else tr('Message envoyé et copie enregistrée.'))
             if close_after:

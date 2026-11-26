@@ -78,7 +78,9 @@ class RuleDialog(QDialog):
 
     def fill_targets(self, *_):
         account_id = self.account.currentData()
+        previous = self.target.currentData()
         self.target.clear()
+        self.target.addItem(tr('Choisir un dossier…'), '')  # Aucun dossier choisi d’office (pas « Brouillons » par hasard).
         seen = set()
         for account in self.accounts:
             if account_id and account.id != account_id:
@@ -87,6 +89,7 @@ class RuleDialog(QDialog):
                 if name.upper() != 'INBOX' and name not in seen:
                     seen.add(name)
                     self.target.addItem(tr(folder_label) if tr(folder_label) == name else f'{tr(folder_label)} — {name}', name)
+        self.target.setCurrentIndex(max(0, self.target.findData(previous)) if previous else 0)
 
     def update_target(self, *_):
         self.target.setEnabled(self.action.currentData() == 'move')

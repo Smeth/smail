@@ -52,7 +52,7 @@ class OutboxDialog(QDialog):
             moment = scheduler.parse(item['send_at']).astimezone()
             account = self.accounts.get(item['account'])
             entry = QListWidgetItem(f'{moment:%d/%m %H:%M} · {STATUS.get(item["status"], item["status"])} · '
-                                    f'{state.get("subject") or "(Sans objet)"} → {state.get("to", "")}')
+                                    f'{state.get("subject") or tr("(Sans objet)")} → {state.get("to", "")}')
             entry.setToolTip(safe_rich((account.email if account else tr('Compte supprimé')) + ('\n' + item['error'] if item.get('error') else '')))
             self.list.addItem(entry)
         if not self.items:

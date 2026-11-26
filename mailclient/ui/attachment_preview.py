@@ -6,7 +6,7 @@ brute, jamais interprétés. Les fichiers potentiellement dangereux ne sont jama
 from mailclient.i18n import tr
 from pathlib import PurePosixPath
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, Qt
-from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QScrollArea, QVBoxLayout
 from mailclient.core.html_security import dangerous_filename
 from mailclient.ui.components import Button, label
@@ -24,7 +24,8 @@ def preview_kind(attachment) -> str | None:
         return None
     suffix = PurePosixPath(name).suffix
     if content_type in IMAGE_TYPES or suffix in {'.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp'}:
-        return 'image' if not QImage.fromData(attachment.data).isNull() else None
+        from mailclient.ui.attachment_widgets import raster_image
+        return 'image' if not raster_image(attachment.data, 64).isNull() else None
     if content_type == 'application/pdf' or suffix == '.pdf':
         return 'pdf' if attachment.data[:5] == b'%PDF-' else None
     if content_type.startswith('text/') or content_type in {'application/json', 'application/xml', 'message/rfc822'} or suffix in TEXT_EXTENSIONS:
@@ -70,9 +71,8 @@ class AttachmentPreview(QDialog):
         if self.kind == 'image':
             image = QLabel()
             image.setAlignment(Qt.AlignCenter)
-            pixmap = QPixmap.fromImage(QImage.fromData(self.attachment.data))
-            if pixmap.width() > 1600 or pixmap.height() > 1600:
-                pixmap = pixmap.scaled(1600, 1600, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            from mailclient.ui.attachment_widgets import raster_image
+            pixmap = QPixmap.fromImage(raster_image(self.attachment.data, 1600))
             image.setPixmap(pixmap)
             area = QScrollArea()
             area.setWidget(image)

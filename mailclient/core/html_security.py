@@ -2,7 +2,6 @@
 import base64
 import html
 import re
-import bleach
 from mailclient.core.parser import Mail
 
 TAGS = {'p', 'br', 'div', 'span', 'b', 'strong', 'i', 'em', 'u', 's', 'blockquote',
@@ -39,22 +38,51 @@ def mark_from_internet(path) -> None:
 def dangerous_filename(name: str) -> bool:
     return any(name.lower().rstrip(' .').endswith(suffix) for suffix in EXECUTABLE_SUFFIXES)
 
+IMAGE_TYPES = {'image/png', 'image/jpeg', 'image/gif', 'image/webp'}
+
+
+def clean_mail_html(source: str, attachments=(), remote_images: bool = False, keep_links: bool = False,
+                    table_attributes: bool = False) -> str:
+    """HTML d’un e-mail réduit à une liste blanche. Images : seulement intégrées (cid: -> data:), ou distantes en
+    http(s) si l’utilisateur l’a demandé ; liens : http(s) et mailto, ou aucun. Le filtrage porte sur les balises
+    analysées par bleach, jamais sur le texte produit : du texte ne peut pas se faire passer pour un attribut."""
+    from bleach.sanitizer import Cleaner
+    from bleach._vendor.html5lib.filters.base import Filter  # html5lib embarqué par bleach.
+    embedded = {a.cid: a for a in attachments if a.cid and a.content_type in IMAGE_TYPES}
+
+    class Resources(Filter):
+        def __iter__(self):
+            for token in Filter.__iter__(self):
+                if token.get('type') in ('StartTag', 'EmptyTag') and token.get('name') == 'img':
+                    attributes = token.setdefault('data', {})
+                    source = (attributes.get((None, 'src')) or '').strip()
+                    if source.lower().startswith('cid:') and source[4:] in embedded:
+                        attachment = embedded[source[4:]]
+                        attributes[(None, 'src')] = ('data:' + attachment.content_type + ';base64,'
+                                                     + base64.b64encode(attachment.data).decode('ascii'))
+                    elif not (remote_images and re.match(r'^https?://', source, re.I)):
+                        continue  # Ni intégrée ni autorisée : l’image disparaît.
+                elif token.get('type') == 'StartTag' and token.get('name') == 'a':
+                    attributes = token.setdefault('data', {})
+                    link = (attributes.get((None, 'href')) or '').strip()
+                    if not (keep_links and re.match(r'^(?:https?://|mailto:)', link, re.I)):
+                        attributes.pop((None, 'href'), None)
+                    else:
+                        attributes[(None, 'href')] = link
+                yield token
+
+    attributes = {'img': ['src', 'alt', 'width', 'height'], 'td': ['colspan', 'rowspan'], 'th': ['colspan', 'rowspan'],
+                  'a': ['href', 'title'] if keep_links else ['title']}
+    if table_attributes:
+        attributes['table'] = ['border', 'cellpadding', 'cellspacing']
+    cleaner = Cleaner(tags=TAGS, attributes=attributes, protocols={'http', 'https', 'mailto', 'cid'}, strip=True,
+                      strip_comments=True, filters=[Resources])
+    return cleaner.clean(source or '')
+
+
 def safe_document(mail: Mail, remote_images: bool = False, dark: bool = False) -> str:
     source = mail.html or '<pre>' + html.escape(mail.text) + '</pre>'
-    safe = bleach.clean(source, tags=TAGS,
-                        attributes={'img': ['src', 'alt', 'width', 'height'], 'td': ['colspan', 'rowspan'],
-                                    'th': ['colspan', 'rowspan'], 'a': ['title']},
-                        protocols={'http', 'https', 'cid'}, strip=True, strip_comments=True)
-    embedded = {a.cid: a for a in mail.attachments if a.cid and a.content_type in {'image/png', 'image/jpeg', 'image/gif', 'image/webp'}}
-    def image(match):
-        url = html.unescape(match[1])
-        if url.startswith('cid:') and url[4:] in embedded:
-            attachment = embedded[url[4:]]
-            return 'src="data:' + attachment.content_type + ';base64,' + base64.b64encode(attachment.data).decode('ascii') + '"'
-        if remote_images and re.match(r'^https?://', url, re.I):
-            return 'src="' + html.escape(url, quote=True) + '"'
-        return ''
-    safe = re.sub(r'\bsrc="([^"]*)"', image, safe)
+    safe = clean_mail_html(source, mail.attachments, remote_images=remote_images)
     images = 'data: https: http:' if remote_images else 'data:'
     csp = f"default-src 'none'; img-src {images}; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
     foreground, background = ('#eeeeee', '#191b1f') if dark else ('#202124', 'white')

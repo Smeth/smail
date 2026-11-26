@@ -1,6 +1,6 @@
 """Adaptateurs de présentation ; aucun accès réseau ou au cache depuis le dessin."""
 from dataclasses import dataclass
-from mailclient.i18n import N_
+from mailclient.i18n import N_, subject_text, tr
 from email.utils import parseaddr, parsedate_to_datetime
 from PySide6.QtCore import QMimeData, Qt
 from PySide6.QtWidgets import QListWidget
@@ -37,7 +37,7 @@ class MessageRow:
             name, address = parseaddr(row.get('sender', ''))
             name = name.split()[0].strip('",') if name.strip() else (address.split('@')[0] or '?')
             if account and address.casefold() == account.email.casefold():
-                name = 'moi'
+                name = tr('moi')
             if name not in names:
                 names.append(name)
         sender = ', '.join(names[:3]) + ('…' if len(names) > 3 else '')
@@ -53,7 +53,7 @@ class MessageRow:
             date = parsedate_to_datetime(date).astimezone().strftime('%d/%m %H:%M')
         except (ValueError, TypeError, OverflowError):
             pass
-        return cls(row, sender or address or row.get('sender', ''), row.get('subject', ''),
+        return cls(row, sender or address or row.get('sender', ''), subject_text(row.get('subject', '')),
                    row.get('preview') or '', date,
                    bool(row.get('unread')), bool(row.get('starred')), bool(row.get('attachment')),
                    account.name if account else '')

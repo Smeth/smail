@@ -301,7 +301,7 @@ def process_snoozes(service, accounts, moment=None) -> list:
             if uids:
                 client.action(record['folder'], uids, validity, 'unread')
                 client.action(record['folder'], uids, validity, 'move', record['back_to'])
-                events.append(('returned', record.get('subject') or '(Sans objet)', record['back_to']))
+                events.append(('returned', record.get('subject') or tr('(Sans objet)'), record['back_to']))
         except Exception as error:
             log.warning('Retour de message reporté différé (%s)', type(error).__name__)
             continue  # Nouvel essai au prochain passage : un déplacement IMAP peut être retenté sans risque.

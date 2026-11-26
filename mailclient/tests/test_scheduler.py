@@ -188,11 +188,15 @@ def test_imap_find_by_message_id():
             return name, [b'9']
         def uid(self, *args):
             commands.append(args)
-            return 'OK', [b'41 42']
+            if args[0] == 'fetch':  # Le 43 contient l’identifiant sans être ce message : il est écarté.
+                return 'OK', [(b'1 (UID 41 BODY[HEADER.FIELDS (MESSAGE-ID)] {20}', b'Message-ID: <M1@x>\r\n\r\n'), b')',
+                              (b'2 (UID 42 BODY[HEADER.FIELDS (MESSAGE-ID)] {20}', b'Message-ID: <m1@x>\r\n\r\n'), b')',
+                              (b'3 (UID 43 BODY[HEADER.FIELDS (MESSAGE-ID)] {20}', b'Message-ID: <x<m1@x>>\r\n\r\n'), b')']
+            return 'OK', [b'41 42 43']
     client = IMAPClient(ME, 'pw', None)
     client.open = lambda: Session()
     assert client.find_by_message_id('Reportés', '<m1@x>') == ('41,42', '9')
-    assert commands[-1] == ('search', None, 'HEADER', 'Message-ID', '"<m1@x>"')
+    assert commands[0] == ('search', None, 'HEADER', 'Message-ID', '"<m1@x>"')
     with pytest.raises(ValueError):
         client.find_by_message_id('Reportés', '<a b>" OR ALL')
 

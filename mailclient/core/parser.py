@@ -50,12 +50,12 @@ def decode_body(part) -> str:
 def parse_message(raw: bytes) -> Mail:
     """Décode MIME, sans confondre un texte joint avec le corps du message."""
     message = BytesParser(policy=policy.default).parsebytes(raw)
-    result = Mail(str(message.get('From', '')), str(message.get('To', '')),
-                  str(message.get('Subject', '(Sans objet)')), str(message.get('Date', '')))
+    result = Mail(header_text(message, 'From'), header_text(message, 'To'),
+                  header_text(message, 'Subject', '(Sans objet)'), header_text(message, 'Date'))
     plain, html = [], []
     def visit(part):
         filename = part.get_filename()
-        cid = str(part.get('Content-ID', '')).strip('<> \t\r\n')
+        cid = header_text(part, 'Content-ID').strip('<> \t\r\n')
         if filename or part.get_content_disposition() == 'attachment' or (cid and not part.is_multipart() and part.get_content_maintype() != 'text'):
             if part.get_content_type() == 'message/rfc822':
                 payload = part.get_payload()
@@ -73,12 +73,15 @@ def parse_message(raw: bytes) -> Mail:
             html.append(decode_body(part))
         else:
             result.attachments.append(Attachment(f'piece-jointe-{len(result.attachments)+1}', part.get_content_type(), part.get_payload(decode=True) or b''))
-    visit(message)
+    try:
+        visit(message)
+    except Exception:  # Structure MIME piégée : ce qui a été lu reste affiché.
+        pass
     result.text, result.html = '\n\n'.join(plain), '\n'.join(html)
-    result.cc = str(message.get('Cc', ''))
-    result.reply_to = str(message.get('Reply-To', ''))
-    result.message_id = str(message.get('Message-ID', ''))
-    result.references = str(message.get('References', ''))
+    result.cc = header_text(message, 'Cc')
+    result.reply_to = header_text(message, 'Reply-To')
+    result.message_id = header_text(message, 'Message-ID')
+    result.references = header_text(message, 'References')
     result.list_unsubscribe = header_text(message, 'List-Unsubscribe')[:2000]
     result.list_unsubscribe_post = header_text(message, 'List-Unsubscribe-Post')[:200]
     return result
@@ -128,10 +131,23 @@ def decode_folder(value: str) -> str:
     return re.sub(r'&([^-]*)-', replace, value)
 
 def metadata(raw: bytes) -> dict:
+    """Ligne de la liste des messages ; un message illisible donne une ligne minimale au lieu de bloquer le dossier."""
+    try:
+        return _metadata(raw)
+    except Exception:
+        return {'sender': '', 'subject': '(Sans objet)', 'date': '', 'attachment': False, 'message_id': '',
+                'in_reply_to': '', 'references': '', 'recipients': '', 'spam': False}
+
+
+def _metadata(raw: bytes) -> dict:
     message = BytesParser(policy=policy.default).parsebytes(raw)
-    return {'sender': str(message.get('From', '')), 'subject': str(message.get('Subject', '(Sans objet)')),
-            'date': str(message.get('Date', '')),
-            'attachment': any(p.get_content_disposition() == 'attachment' or p.get_filename() for p in message.walk()),
+    try:
+        attachment = any(p.get_content_disposition() == 'attachment' or p.get_filename() for p in message.walk())
+    except Exception:
+        attachment = False
+    return {'sender': header_text(message, 'From'), 'subject': header_text(message, 'Subject', '(Sans objet)'),
+            'date': header_text(message, 'Date'),
+            'attachment': attachment,
             # Identifiants de fil : regroupement des conversations.
             'message_id': ' '.join(message_ids(message, 'Message-ID')[:1]),
             'in_reply_to': ' '.join(message_ids(message, 'In-Reply-To')[:1]),
@@ -140,11 +156,20 @@ def metadata(raw: bytes) -> dict:
             'recipients': ', '.join(value for value in (header_text(message, 'To'), header_text(message, 'Cc')) if value)[:2000],
             'spam': server_spam(message)}
 
-def header_text(message, name: str) -> str:
+def header_text(message, name: str, default: str = '') -> str:
+    """Valeur d’un en-tête ; s’il est malformé au point de faire échouer l’analyseur de Python (« From: :@[]<; »),
+    sa valeur brute, débarrassée des caractères de contrôle. Un seul message piégé ne doit rien bloquer."""
     try:
-        return str(message.get(name, '') or '')
+        value = message.get(name)
+        return default if value is None else str(value)
     except Exception:
-        return ''
+        try:
+            for key, raw in message.raw_items():
+                if key.lower() == name.lower():
+                    return ''.join(ch for ch in str(raw) if ch >= ' ' or ch == '\t').strip()[:2000]
+        except Exception:
+            pass
+        return default
 
 def server_spam(message) -> bool:
     """Marquage spam posé par le filtre du serveur (SpamAssassin, Rspamd…)."""

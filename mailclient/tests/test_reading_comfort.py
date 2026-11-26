@@ -173,7 +173,7 @@ def test_open_in_window_and_reply_from_it(window):
     assert window.pending_window
     assert process_until(lambda: not window.busy and window.message_windows)
     [opened] = window.message_windows
-    assert opened.reader.mail.subject == 'Sujet 5' and opened.windowTitle() == 'Sujet 5'
+    assert opened.reader.mail.subject == 'Sujet 5' and opened.windowTitle() == 'Sujet 5 — Sirro Mail'
     assert not any(action.isVisible() for action in opened.reader.more_menu.actions()[:4])
     opened.reader.replyRequested.emit()
     composer = next(widget for widget in window.composers if isinstance(widget, ComposeWindow))

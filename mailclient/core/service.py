@@ -370,7 +370,7 @@ class MailService:
         server = f'{account.imap.host}:{account.imap.port}:{account.imap.mode}'
         if not rows:
             return
-        if any(row.get('server') != server for row in rows):
+        if any(row.get('server') != server or row.get('account', account.id) != account.id for row in rows):
             raise RuntimeError(tr('La configuration du serveur a changé. Actualisez avant de modifier ce message.'))
         groups = {}
         for row in rows:
@@ -484,7 +484,7 @@ class MailService:
             except Exception:
                 failures += 1
         if failures:
-            raise RuntimeError(tr('Compte supprimé, mais certains secrets n’ont pas pu être retirés du Gestionnaire d’identifiants Windows (service SmailDesktop).'))
+            raise RuntimeError(tr('Compte supprimé, mais certains secrets n’ont pas pu être retirés du Gestionnaire d’identifiants Windows : supprimez les entrées « SmailDesktop » restantes depuis ce gestionnaire.'))
 
     def sync_account(self, account, cancelled, limit=100):
         folders = self.client(account).folders()

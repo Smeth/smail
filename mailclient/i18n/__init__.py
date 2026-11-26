@@ -35,6 +35,12 @@ def N_(text: str) -> str:
 MONTH_YEAR = None  # Voir display_group().
 
 
+def subject_text(value) -> str:
+    """Objet affiché : « (Sans objet) » dans la langue de l’interface, y compris pour les objets par défaut enregistrés
+    en français dans le cache (l’analyseur ne dépend pas de la langue)."""
+    return tr('(Sans objet)') if not value or value == '(Sans objet)' else value
+
+
 def display_group(key: str) -> str:
     """Titre affiché d’un groupe de dates : « Octobre 2026 » -> « October 2026 », « Hier » -> « Yesterday »."""
     month, _, year = key.rpartition(' ')

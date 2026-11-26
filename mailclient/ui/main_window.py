@@ -670,8 +670,7 @@ class MainWindow(QMainWindow):
         """Désabonnement d’une liste : un clic (RFC 8058), sinon e-mail, sinon page web — toujours après confirmation."""
         from mailclient.core import unsubscribe
         mail = self.reader.mail
-        row = self.thread_rows[self.thread_index] if 0 <= self.thread_index < len(self.thread_rows) else self.selected_row()
-        account = self.thread_account if self.thread_rows else (self.row_account(row) if row else None)
+        row, account = self.displayed_row()
         if self.busy or mail is None or account is None:
             return
         options = unsubscribe.options(mail.list_unsubscribe, mail.list_unsubscribe_post)
@@ -861,6 +860,7 @@ class MainWindow(QMainWindow):
             return False
         text = (tr('Supprimer le compte « {name} » ({email}) de Sirro Mail ?\n\nVos messages restent sur le serveur. Seront effacés de ce PC : les paramètres du compte, le cache hors ligne, les brouillons locaux, les copies locales des messages envoyés, les certificats approuvés et les mots de passe ou jetons OAuth2 du Gestionnaire d’identifiants Windows.\n\nCette action est irréversible.').format(name=account.name, email=account.email))
         box = QMessageBox(QMessageBox.Warning, tr('Supprimer le compte'), text, QMessageBox.Yes | QMessageBox.Cancel, self)
+        box.setTextFormat(Qt.PlainText)  # Nom du compte affiché tel quel, jamais interprété comme du HTML.
         box.button(QMessageBox.Yes).setText(tr('Supprimer le compte'))
         box.button(QMessageBox.Cancel).setText(tr('Annuler'))
         box.setDefaultButton(QMessageBox.Cancel)
@@ -1218,12 +1218,18 @@ class MainWindow(QMainWindow):
         self.reader.clear()
         self.local_copy = None
         self.rows = []
-        self.table.setRowCount(0)
+        self.set_busy(True)  # Avant de vider : ni lecture ni « charger plus » déclenchés par la liste qui se vide.
+        # Vider la liste ne doit pas « sélectionner » une autre ligne : après un déplacement, le message parti serait
+        # rechargé depuis son ancien dossier (erreur affichée à tort).
+        blocked = self.table.blockSignals(True)
+        try:
+            self.table.setRowCount(0)
+        finally:
+            self.table.blockSignals(blocked)
         account, query, depth = self.account(), self.search.text().strip(), self.page
         fetch = self.page_fetcher(cache_only)
         all_folders = fetch is None
         self.list_all_folders = all_folders
-        self.set_busy(True)
         def done(result):
             self.rows, self.total = result['rows'], result['total']
             self.page = result.get('page', 0)
@@ -1386,10 +1392,10 @@ class MainWindow(QMainWindow):
         from email.utils import parseaddr
         from mailclient.ui.view_models import MessageRow as View
         name, address = parseaddr(row.get('sender', ''))
-        who = 'Moi' if account and address.casefold() == account.email.casefold() else (name or address or '?')
+        who = tr('Moi') if account and address.casefold() == account.email.casefold() else (name or address or '?')
         folders = dict(self.database.cache_get('folders', account.id, []) or []) if account else {}
         current = self.current_folder()
-        where = '' if current and row.get('folder') == current[0] else f' · {folders.get(row.get("folder"), row.get("folder", ""))}'
+        where = '' if current and row.get('folder') == current[0] else f' · {tr(folders.get(row.get("folder"), row.get("folder", "")))}'
         extract = row.get('preview') or (tr('Contenu pas encore téléchargé') if row.get('preview') is None else '')
         return (f'{who} · {View.from_row(row).time}{where}', extract, bool(row.get('unread')),
                 f'{row.get("sender","")}\n{row.get("subject","")}\n{row.get("date","")}')
@@ -1449,6 +1455,7 @@ class MainWindow(QMainWindow):
                 self.reader.clear(tr('{count} messages sélectionnés').format(count=count))
             return
         account = self.row_account(row)
+        self.thread_rows, self.thread_account, self.thread_index = [], None, -1  # Plus de message affiché.
         self.reader.clear(tr('Chargement du message…'))
         self.set_busy(True)
         offline = self.offline.isChecked()
@@ -1570,7 +1577,7 @@ class MainWindow(QMainWindow):
         """Après l’envoi d’une réponse ou d’un transfert : flèche affichée tout de suite sur le message d’origine."""
         if not origin or origin.get('flag') not in ('answered', 'forwarded'):
             return
-        key = (origin.get('account'), origin.get('folder'), origin.get('uidvalidity', ''), origin.get('uid'))
+        key = (origin.get('account'), origin.get('folder'), origin.get('uid'))  # Même forme que row_key.
         found = [row for row in self.rows if self.row_key(row) == key]
         for row in found:
             row[origin['flag']] = True
@@ -1725,11 +1732,23 @@ class MainWindow(QMainWindow):
         self.mutate(None, plan=[(account, rows, 'move', target)])
         self.statusBar().showMessage(tr('{valeur} vers « {label} ».').format(valeur=count(len(rows), "message déplacé", "messages déplacés"), label=label))
 
+    def displayed_row(self):
+        """(ligne, compte) du message affiché : en vue conversation, le message du fil ouvert, pas la ligne sélectionnée."""
+        if self.reader.mail is not None and self.thread_account and 0 <= self.thread_index < len(self.thread_rows):
+            return self.thread_rows[self.thread_index], self.thread_account
+        row = self.selected_row()
+        return row, (self.row_account(row) if row else None)
+
     def displayed_account(self):
         if self.thread_rows and self.thread_account:
             return self.thread_account
         row = self.selected_row()
         return self.row_account(row) if row else None
+
+    def drafts_changed(self):
+        """Brouillon du serveur enregistré, remplacé ou envoyé : la liste des Brouillons affichée est relue."""
+        if self.in_drafts() and not self.busy and not self.quitting:
+            self.load_messages()
 
     def in_drafts(self):
         current = self.current_folder()
@@ -1737,14 +1756,13 @@ class MainWindow(QMainWindow):
 
     def edit_server_draft(self):
         """Brouillon du serveur (webmail, téléphone…) repris dans la rédaction ; à l’envoi, il quitte les Brouillons."""
-        row = self.selected_row()
+        row, account = self.displayed_row()
         mail = self.reader.mail
-        if row is None or mail is None or not self.in_drafts():
+        if row is None or account is None or mail is None or not self.in_drafts():
             self.statusBar().showMessage(tr('Sélectionnez et chargez d’abord le brouillon.'))
             return
         from mailclient.core.quote import quote_fragment
         from mailclient.ui.rich_text import clean_qt_html
-        account = self.row_account(row)
         fields = dict(to=mail.recipients, cc=mail.cc, bcc='', subject=mail.subject, body=mail.text or '',
                       qt_html=clean_qt_html(quote_fragment(mail)) if (mail.html or '').strip() else '',
                       attachments=[attachment for attachment in mail.attachments if not attachment.cid],
@@ -1783,8 +1801,8 @@ class MainWindow(QMainWindow):
         if not self.accounts:
             self.statusBar().showMessage(tr('Ajoutez un compte avant de rédiger.'))
             return
-        row = self.selected_row()
-        account = self.row_account(row) if row else self.account() or self.accounts[0]
+        row, account = self.displayed_row()
+        account = account or self.account() or self.accounts[0]
         fields = None
         if mode:
             if not self.reader.mail or not row:

@@ -27,7 +27,7 @@ class Dialog(QDialog):
         self.refresh()
 
     def refresh(self):
-        self.eyebrow.setText(tr('SMAIL  /  0{variant} · {valeur}').format(variant=self.theme.variant, valeur=VARIANTS[self.theme.variant][0].upper()))
+        self.eyebrow.setText(tr('SIRRO MAIL  /  0{variant} · {valeur}').format(variant=self.theme.variant, valeur=VARIANTS[self.theme.variant][0].upper()))
 
     def footer(self, primary='Enregistrer', callback=None, cancel='Annuler'):
         row = QHBoxLayout()

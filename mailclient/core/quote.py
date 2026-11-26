@@ -5,39 +5,20 @@ l’éditeur perdrait tableaux et mise en page). Il est joint à l’envoi, sous
 HTML sur liste blanche, aucune image distante, liens http(s) et mailto seulement. La version texte reste citée
 avec « > », comme toujours.
 """
-import base64
 import html
-import re
 
-import bleach
-
-from mailclient.core.html_security import TAGS
 from mailclient.i18n import tr
 
 EMAIL_BODY = ('<!DOCTYPE html><html><head><meta charset="utf-8"></head>'
               '<body style="font-family: \'Segoe UI\', Arial, sans-serif; font-size: 14px; line-height: 1.45;">{}</body></html>')
 QUOTE_STYLE = 'margin: 0 0 0 0.8ex; border-left: 2px solid #c4ccd8; padding-left: 1ex; color: #374151;'
-IMAGES = {'image/png', 'image/jpeg', 'image/gif', 'image/webp'}
 
 
 def quote_fragment(mail) -> str:
-    """Corps HTML du message d’origine, nettoyé : images intégrées (cid:) conservées, images distantes retirées."""
-    safe = bleach.clean(mail.html or '', tags=TAGS,
-                        attributes={'img': ['src', 'alt', 'width', 'height'], 'td': ['colspan', 'rowspan'],
-                                    'table': ['border', 'cellpadding', 'cellspacing'],
-                                    'th': ['colspan', 'rowspan'], 'a': ['href', 'title']},
-                        protocols={'http', 'https', 'mailto', 'cid'}, strip=True, strip_comments=True)
-    embedded = {a.cid: a for a in mail.attachments if a.cid and a.content_type in IMAGES}
-
-    def image(match):
-        url = html.unescape(match[1])
-        if url.startswith('cid:') and url[4:] in embedded:
-            attachment = embedded[url[4:]]
-            return 'src="data:' + attachment.content_type + ';base64,' + base64.b64encode(attachment.data).decode('ascii') + '"'
-        return ''  # Jamais d’image distante : elle préviendrait l’expéditeur d’origine, voire chaque destinataire.
-    safe = re.sub(r'\bsrc="([^"]*)"', image, safe)
-    safe = re.sub(r'<img\b(?![^>]*\bsrc="data:)[^>]*>', '', safe)  # Image sans source intégrée : retirée.
-    return re.sub(r'\bhref="(?!https?:|mailto:)[^"]*"', '', safe, flags=re.I)
+    """Corps HTML du message d’origine, nettoyé : images intégrées (cid:) conservées, images distantes retirées,
+    liens http(s) et mailto seulement (voir html_security.clean_mail_html)."""
+    from mailclient.core.html_security import clean_mail_html
+    return clean_mail_html(mail.html or '', mail.attachments, keep_links=True, table_attributes=True)
 
 
 def reply_quote(mail, mode: str, plain: str) -> tuple[str, str]:

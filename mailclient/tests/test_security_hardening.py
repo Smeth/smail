@@ -1,5 +1,6 @@
 """Correctifs de l’audit de sécurité : HTML dans les infobulles et boîtes de message, marque Internet, canal local."""
 import os
+import re
 
 import pytest
 
@@ -81,3 +82,54 @@ def test_single_instance_name_depends_on_a_private_secret(tmp_path):
     assert SingleInstance(str(tmp_path)).name == first  # Stable pour cet utilisateur…
     (tmp_path / 'instance.id').write_text('0' * 32, encoding='ascii')
     assert SingleInstance(str(tmp_path)).name != first  # … imprévisible sans le secret.
+
+
+ATTACK = ('<p>Bonjour<img alt="src=">x" a" src=file://attaquant/partage/x.png z=src="cid:k" </p>'
+          '<img src="cid:k"><img src="https://traceur.example/p.gif"><a href="javascript:alert(1)">j</a>'
+          '<a href="https://ok.example" style="position:fixed">o</a>')
+
+
+def test_text_cannot_become_an_attribute_after_sanitizing():
+    """Audit C1 : une valeur alt finissant par « src= » ne fait plus déborder le texte dans la balise <img>."""
+    from mailclient.core.html_security import safe_document
+    from mailclient.core.parser import Attachment, Mail
+    from mailclient.core.quote import quote_fragment
+    mail = Mail('a', 'b', 's', 'd', html=ATTACK, attachments=[Attachment('k.png', 'image/png', b'PNG', 'k')])
+    for html in (quote_fragment(mail), safe_document(mail).split('<body>', 1)[1]):
+        images = re.findall(r'<img\b[^>]*>', html)
+        assert images == ['<img src="data:image/png;base64,UE5H">']  # Seule l’image intégrée survit.
+        assert 'traceur' not in html and 'javascript' not in html and 'style=' not in html
+    assert '<a href="https://ok.example">' in quote_fragment(mail)
+
+
+def test_qt_documents_never_load_external_files(tmp_path):
+    """Aperçu de citation, impression, éditeur : un <img src=file://…> reçoit une image vide, jamais le fichier."""
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QImage, QTextDocument
+    from mailclient.tests.test_ui import APP  # noqa: F401
+    from mailclient.ui.compose_window import QuotePreview
+    from mailclient.ui.components import safe_resource
+    from mailclient.ui.rich_text import RichTextEdit
+    real = tmp_path / 'secret.png'
+    picture = QImage(40, 30, QImage.Format_ARGB32)
+    picture.fill(0xFFFF0000)
+    picture.save(str(real))
+    url = QUrl.fromLocalFile(str(real))
+    assert safe_resource(QTextDocument.ImageResource, url).size().width() == 1
+    for widget in (QuotePreview(), RichTextEdit()):
+        widget.setHtml(f'<p>x</p><img src="{url.toString()}">')
+        widget.document().size()  # Mise en page : c’est là que Qt charge les images.
+        assert widget.document().resource(QTextDocument.ImageResource, url).size().width() == 1
+        from shiboken6 import delete
+        delete(widget)
+
+
+def test_malformed_headers_never_break_the_folder_list():
+    from mailclient.core.parser import metadata, parse_message
+    for value in (':@[]<;', ':@[]<;)=?=?', 'x:<a@b>, :@[];'):
+        raw = f'From: {value}\r\nTo: {value}\r\nCc: {value}\r\nSubject: Salut\r\n\r\ncorps'.encode()
+        row = metadata(raw)
+        assert row['subject'] == 'Salut' and row['sender']
+        mail = parse_message(raw)
+        assert mail.subject == 'Salut' and 'corps' in mail.text
+    assert metadata(b'\xff\x00garbage')['subject']

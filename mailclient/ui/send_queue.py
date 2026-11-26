@@ -106,6 +106,7 @@ class SendQueue(QObject):
         subject = item['state'].get('subject') or tr('(Sans objet)')
         self.task, self.stage = (item['id'], subject), ('connect', 0, 0)
         self.origin = item['state'].get('origin')
+        self.server_draft = item['state'].get('server_draft')
         task = SendTask(self.service, accounts[item['account']], item)
         task.signals.progress.connect(self.progress)
         task.signals.done.connect(self.finished)
@@ -132,6 +133,8 @@ class SendQueue(QObject):
         self.task = self.stage = None
         if kind in ('sent', 'partial'):
             self.window.mark_origin_locally(getattr(self, 'origin', None))
+            if getattr(self, 'server_draft', None) and hasattr(self.window, 'drafts_changed'):
+                self.window.drafts_changed()  # Le brouillon envoyé a quitté le dossier Brouillons.
         if kind == 'sent':
             self.window.notify(tr('Message « {subject} » envoyé.').format(subject=subject) + (f' {detail}' if detail else ''))
             if not self.window.isActiveWindow():
@@ -177,7 +180,7 @@ class SendQueue(QObject):
             show = dismiss = True
         elif waiting:
             item = waiting[0]
-            subject = item['state'].get('subject') or '(Sans objet)'
+            subject = item['state'].get('subject') or tr('(Sans objet)')
             left = (scheduler.parse(item['send_at']) - scheduler.now_utc()).total_seconds()
             if self.window.offline.isChecked():
                 text = tr('« {subject} » partira à la reconnexion').format(subject=subject)

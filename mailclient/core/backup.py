@@ -15,6 +15,7 @@ import json
 import os
 import zlib
 from datetime import datetime, timezone
+from uuid import uuid4
 
 from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
@@ -30,6 +31,12 @@ MIN_PASSWORD = 8
 KINDS = ('draft', 'sent-copy', 'outbox', 'filters', 'signature', 'contacts', 'snooze')
 # Réglages liés à cette installation : jamais copiés d’un PC à l’autre.
 LOCAL_SETTINGS = {'cache_encrypted', 'update_pending', 'last_backup', 'backup_reminded'}
+# Préférences reprises d’une sauvegarde, avec leur type : rien d’autre n’est écrit dans les réglages.
+SETTINGS = dict(theme=int, ui_style=int, ui_density=str, ui_accent=str, ui_custom_accent=str, ui_reduced_motion=bool,
+                language=str, conversation_view=bool, mark_read_on_open=bool, undo_send_seconds=int, notifications=bool,
+                close_to_tray=bool, sync_minutes=int, idle=bool, cache_limit=int, auto_update=bool, update_mode=str,
+                backup_reminder=bool, collapsed_groups=list, spelling_words=list)
+MAX_SIZE = 256 * 1024 * 1024  # Données décompressées : au-delà, le fichier est refusé (bombe de décompression).
 
 
 class BackupError(Exception):
@@ -67,7 +74,11 @@ def read(data: bytes, password: str) -> dict:
         raise BackupError(tr('Ce fichier n’est pas une sauvegarde de Sirro Mail.'))
     salt, token = data[len(MAGIC):len(MAGIC) + 16], data[len(MAGIC) + 16:]
     try:
-        payload = json.loads(zlib.decompress(Fernet(_key(password or '', salt)).decrypt(token)).decode('utf-8'))
+        inflater = zlib.decompressobj()
+        raw = inflater.decompress(Fernet(_key(password or '', salt)).decrypt(token), MAX_SIZE)
+        if inflater.unconsumed_tail:
+            raise BackupError(tr('Sauvegarde illisible.'))
+        payload = json.loads(raw.decode('utf-8'))
     except InvalidToken:
         raise BackupError(tr('Mot de passe incorrect, ou fichier de sauvegarde modifié.')) from None
     except (zlib.error, ValueError, UnicodeDecodeError):
@@ -87,28 +98,74 @@ def summary(payload: dict) -> dict:
                 drafts=counts.get('draft', 0), sent=counts.get('sent-copy', 0), outbox=counts.get('outbox', 0))
 
 
+def _setting_ok(key, value) -> bool:
+    kind = SETTINGS.get(key)
+    if key == 'ui_custom_accent' and value is None:
+        return True
+    if kind is int:
+        return type(value) is int and 0 <= value <= 100_000
+    if kind is None or isinstance(value, bool) != (kind is bool):
+        return False
+    if kind is list:
+        return isinstance(value, list) and len(value) <= 10000 and all(isinstance(item, str) and len(item) <= 500 for item in value)
+    return isinstance(value, kind) and (kind is not str or len(value) <= 200)
+
+
+def _without_actions(value):
+    """Brouillon ou envoi restauré, sans ce qui agirait sur le serveur à l’envoi : drapeau sur un message d’origine,
+    suppression d’un brouillon du serveur. Une sauvegarde ne peut pas désigner des messages à modifier ou supprimer."""
+    if isinstance(value, dict):
+        value = {key: item for key, item in value.items() if key not in ('origin', 'server_draft')}
+        if isinstance(value.get('state'), dict):
+            value['state'] = _without_actions(value['state'])
+    return value
+
+
 def restore(db, payload: dict) -> list[Account]:
-    """Ajoute les comptes de la sauvegarde (ceux déjà présents sont mis à jour) et reprend leurs données locales.
-    Renvoie les comptes restaurés : leur mot de passe ou leur connexion OAuth reste à saisir sur ce PC."""
-    accounts = []
+    """Ajoute les comptes de la sauvegarde et reprend leurs données locales. Renvoie les comptes restaurés : leur mot
+    de passe ou leur connexion OAuth reste à saisir sur ce PC.
+
+    Un compte déjà présent sur ce PC n’est mis à jour que si ses serveurs et son adresse sont identiques : sinon, le
+    compte de la sauvegarde est ajouté à part (sans mot de passe) et le mot de passe enregistré ne part jamais vers un
+    autre serveur. Les exceptions de certificat et les envois en attente ne sont repris que pour les comptes ajoutés."""
+    existing = {account.id: account for account in db.accounts()}
+    accounts, added, renamed = [], set(), {}
     for config in payload.get('accounts', []):
         try:
             account = Account.from_dict(config)
+            current = existing.get(account.id)
+            if current is not None and (current.email, current.imap, current.smtp, current.auth_method,
+                                        current.oauth_client_id, current.oauth_tenant) != (
+                    account.email, account.imap, account.smtp, account.auth_method, account.oauth_client_id, account.oauth_tenant):
+                old = account.id
+                account.id = str(uuid4())
+                renamed[old] = account.id
             db.save(account)
-        except (TypeError, ValueError, KeyError):
+        except (TypeError, ValueError, KeyError, AttributeError):
             continue  # Compte invalide : ignoré, les autres sont restaurés.
         accounts.append(account)
+        if account.id not in existing:
+            added.add(account.id)
     known = {account.id for account in db.accounts()}
-    for key, value in (payload.get('settings') or {}).items():
-        if isinstance(key, str) and key not in LOCAL_SETTINGS:
+    settings = payload.get('settings')
+    for key, value in (settings.items() if isinstance(settings, dict) else ()):
+        if _setting_ok(key, value):
             db.set_setting(key, value)
     for pin in payload.get('pins', []):
-        if isinstance(pin, list) and len(pin) == 3 and pin[0] in known:
-            db.trust(*pin)
+        if isinstance(pin, list) and len(pin) == 3 and all(isinstance(item, str) for item in pin):
+            owner = renamed.get(pin[0], pin[0])
+            if owner in added:
+                db.trust(owner, pin[1], pin[2])
     for entry in payload.get('cache', []):
-        if entry.get('kind') in KINDS and isinstance(entry.get('key'), str) and len(entry['key']) == 64:
-            account = entry.get('account')
-            db.cache_put_hashed(entry['kind'], entry['key'], entry.get('value'), account if account in known else None)
+        if not isinstance(entry, dict) or entry.get('kind') not in KINDS or not isinstance(entry.get('key'), str) \
+                or len(entry['key']) != 64:
+            continue
+        account = renamed.get(entry.get('account'), entry.get('account'))
+        account = account if account in known else None
+        if entry['kind'] == 'outbox' and account not in added:
+            continue  # Un envoi en attente partirait tout seul, avec le mot de passe déjà enregistré sur ce PC.
+        value = _without_actions(entry.get('value')) if entry['kind'] in ('draft', 'outbox') else entry.get('value')
+        db.cache_put_hashed(entry['kind'], entry['key'], value, account)
     db.set_setting('last_backup', datetime.now(timezone.utc).isoformat(timespec='seconds'))
     return accounts
 

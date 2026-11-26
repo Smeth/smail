@@ -13,7 +13,8 @@ class MessageWindow(QWidget):
     def __init__(self, mail, account, dark=False):
         super().__init__(None)
         self.mail, self.account = mail, account
-        self.setWindowTitle(mail.subject or '(Sans objet)')
+        from mailclient.i18n import subject_text
+        self.setWindowTitle(subject_text(mail.subject) + ' — Sirro Mail')
         self.resize(900, 760)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 14, 14, 14)

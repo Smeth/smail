@@ -111,6 +111,10 @@ def clean_qt_html(source: str) -> str:
 
 class RichTextEdit(QTextEdit):
     """Éditeur enrichi ; fichiers et images collés ou déposés deviennent des pièces jointes si autorisé."""
+
+    def loadResource(self, kind, url):
+        from mailclient.ui.components import safe_resource
+        return safe_resource(kind, url)  # Brouillon ou HTML restauré : aucune ressource externe.
     pathsAdded = Signal(list)
     imageAdded = Signal(object)
 

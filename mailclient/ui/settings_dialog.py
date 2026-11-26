@@ -6,8 +6,9 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor
 from mailclient.ui.dialog_shell import dialog_layout
 from mailclient.ui.components import label, Button, Card, Banner
-from mailclient.ui.presentation import install_theme
+from mailclient.ui.presentation import install_theme, system_dark
 from mailclient.ui.theme import VARIANTS, ACCENTS
+
 
 class SettingsDialog(QDialog):
     PAGES = (N_('Général'), N_('Comptes'), N_('Apparence'), N_('Réception'), N_('Rédaction'), N_('Sécurité'),
@@ -181,7 +182,7 @@ class SettingsDialog(QDialog):
         variant = self.style_combo.currentData()
         for index,button in enumerate(self.style_cards,1):
             button.setChecked(index == variant)
-        self.appearance_theme.update(variant=variant,dark=bool(self.theme.currentIndex()),
+        self.appearance_theme.update(variant=variant,dark=self.theme.currentIndex() == 1 or (self.theme.currentIndex() == 2 and system_dark()),
             density=self.density.currentData(),accent_name=self.accent.currentData(),
             custom_accent=self.custom_accent,reduced_motion=self.motion.isChecked())
 
@@ -365,7 +366,8 @@ class SettingsDialog(QDialog):
                           (N_('Message suivant / précédent (liste des messages)'),N_('J / K')),(N_('Archiver / suivre (liste des messages)'),N_('E / S')),
                           (N_('Message suivant / précédent de la conversation'),N_('Alt + Bas / Haut')),(N_('Regrouper par conversation'),N_('Ctrl + Maj + T')),
                           (N_('Actualiser'),N_('F5')),(N_('Passer au thème clair / sombre'),N_('Ctrl + Maj + L')),(N_('Changer la densité'),N_('Ctrl + Maj + D')),
-                          (N_('Mise en forme : gras, italique, souligné'),N_('Ctrl + B, I, U')),(N_('Insérer un lien (rédaction)'),N_('Ctrl + Maj + K')),(N_('Envoyer (rédaction)'),N_('Ctrl + Entrée')),
+                          (N_('Mise en forme : gras, italique, souligné'),N_('Ctrl + B, I, U')),(N_('Insérer un lien (rédaction)'),N_('Ctrl + Maj + K')),
+                          (N_('Liste à puces / numérotée (rédaction)'),N_('Ctrl + Maj + 8 / 7')),(N_('Effacer la mise en forme (rédaction)'),N_('Ctrl + Espace')),(N_('Envoyer (rédaction)'),N_('Ctrl + Entrée')),
                           (N_('Tout sélectionner (liste des messages)'),N_('Ctrl + A')),(N_('Ouvrir dans une fenêtre'),N_('Ctrl + O')),
                           (N_('Imprimer'),N_('Ctrl + P')),(N_('Reporter'),N_('Ctrl + Maj + Z')),(N_('Préférences'),N_('Ctrl + ,')),
                           (N_('Quitter'),N_('Ctrl + Q'))]:

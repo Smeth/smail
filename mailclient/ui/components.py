@@ -16,6 +16,27 @@ def ui_font(size, weight=QFont.Normal) -> QFont:
     return font
 
 
+def safe_resource(kind, url):
+    """Ressource demandée par un document Qt (QTextBrowser, QTextEdit, QTextDocument) : seulement les images
+    intégrées « data: ». Tout le reste reçoit une image transparente d’un pixel : renvoyer None ou une image vide
+    laisserait Qt ouvrir le fichier lui-même, y compris un partage réseau (fuite de l’empreinte NTLM)."""
+    import base64
+    from PySide6.QtGui import QImage, QTextDocument
+    if kind != QTextDocument.ImageResource:
+        return ''  # Ni feuille de style ni document externe.
+    text = url.toString()
+    if url.scheme().lower() == 'data' and ';base64,' in text[:120]:
+        try:
+            image = QImage.fromData(base64.b64decode(text.split(',', 1)[1]))
+            if not image.isNull():
+                return image
+        except (ValueError, TypeError):
+            pass
+    blank = QImage(1, 1, QImage.Format_ARGB32)
+    blank.fill(0)
+    return blank
+
+
 def safe_rich(text) -> str:
     """Texte non fiable (expéditeur, objet, nom de fichier ou de dossier, adresse…) pour une infobulle ou une boîte de
     message, affiché tel quel. Qt y interprète sinon le HTML : un expéditeur « <img src='file://serveur/x'> » ferait
@@ -148,7 +169,7 @@ class LocalTextBrowser(QTextBrowser):
         self.setAccessibleName(tr('Corps du message'))
 
     def loadResource(self, resource_type, name):
-        return None
+        return safe_resource(resource_type, name)
 
 HEADER_ROLE = Qt.UserRole + 2   # Titre de groupe de dates (« Aujourd’hui »…) dessiné au-dessus de la ligne.
 GROUP_ROLE = Qt.UserRole + 3    # Groupe de dates de la ligne (« Hier »…).

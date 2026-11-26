@@ -27,6 +27,23 @@ def read_attachments(paths):
             errors.append(path.name)
     return attachments, errors
 
+def raster_image(data: bytes, limit: int = 1600) -> QImage:
+    """Image d’une pièce jointe, lue seulement si son contenu est un format d’image courant (pas de SVG, PDF ou
+    format exotique choisi d’après le contenu) et de dimensions raisonnables ; réduite à `limit` pixels de côté."""
+    buffer = QBuffer()
+    buffer.setData(QByteArray(data or b''))
+    buffer.open(QIODevice.ReadOnly)
+    reader = QImageReader(buffer)
+    reader.setDecideFormatFromContent(True)
+    dimensions = reader.size()
+    if bytes(reader.format()).lower() not in RASTER_FORMATS or not dimensions.isValid()             or dimensions.width() * dimensions.height() > 64_000_000:
+        return QImage()
+    reader.setAutoTransform(True)
+    if dimensions.width() > limit or dimensions.height() > limit:
+        reader.setScaledSize(dimensions.scaled(QSize(limit, limit), Qt.KeepAspectRatio))
+    return reader.read()
+
+
 def thumbnail(attachment, target=QSize(104,78)):
     """À exécuter dans un worker ; QPixmap reste réservé au fil graphique."""
     if dangerous_filename(attachment.name):

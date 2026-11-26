@@ -484,7 +484,19 @@ class IMAPClient:
             status, data = client.uid('search', None, 'HEADER', 'Message-ID', f'"{message_id}"')
             if status != 'OK':
                 raise RuntimeError(tr('Recherche du message refusée par le serveur.'))
-            return ','.join(uid.decode() for uid in (data[0].split() if data and data[0] else [])), self.uidvalidity
+            uids = [uid.decode() for uid in (data[0].split() if data and data[0] else [])]
+            if uids:
+                # SEARCH HEADER cherche une sous-chaîne : seuls les messages dont le Message-ID est exactement celui-ci
+                # sont gardés (un message piégé contenant cet identifiant ne doit pas être déplacé avec).
+                status, parts = client.uid('fetch', ','.join(uids), '(UID BODY.PEEK[HEADER.FIELDS (MESSAGE-ID)])')
+                if status != 'OK':
+                    raise RuntimeError(tr('Recherche du message refusée par le serveur.'))
+                from mailclient.core.parser import message_ids
+                from email import message_from_bytes, policy
+                wanted = message_id.lower()
+                uids = [uid for uid, (_, header) in fetch_items(parts).items() if uid in uids and isinstance(header, bytes)
+                        and message_ids(message_from_bytes(header, policy=policy.default), 'Message-ID')[:1] == [wanted]]
+            return ','.join(uids), self.uidvalidity
 
     APPEND_TIMEOUT = 300
 

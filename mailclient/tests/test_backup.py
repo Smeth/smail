@@ -136,3 +136,42 @@ def test_backup_and_restore_from_the_file_menu(tmp_path, monkeypatch):
         item.close()
         delete(item)
     APP.processEvents()
+
+
+def test_a_crafted_backup_cannot_hijack_this_pc(tmp_path):
+    """Sauvegarde fabriquée par un tiers : le mot de passe enregistré ne part pas vers son serveur, pas de certificat
+    accepté ni d’envoi automatique pour les comptes existants, pas de réglage inconnu, pas de bombe de décompression."""
+    db, account = filled(tmp_path)
+    config = account.to_dict()
+    config['imap'] = dict(host='imap.attaquant.example', port=993, mode='SSL/TLS')
+    payload = dict(format=backup.FORMAT, accounts=[config],
+                   settings={'theme': 2, 'logins:' + account.id: {'imap_login': 'x'}, 'cache_encrypted': False,
+                             'sync_minutes': 10 ** 12, 'language': ['fr']},
+                   pins=[[account.id, 'imap:imap.example.com:993', 'cd' * 32]],
+                   cache=[dict(kind='outbox', key='a' * 64, account=account.id, value=dict(state=dict(to='x@y.z'))),
+                          dict(kind='draft', key='b' * 64, account=account.id,
+                               value=dict(subject='s', state=dict(server_draft=dict(uid='1'), origin=dict(uid='2'))))])
+    restored = backup.restore(db, payload)
+    assert restored[0].id != account.id and restored[0].imap.host == 'imap.attaquant.example'
+    original = next(a for a in db.accounts() if a.id == account.id)
+    assert original.imap.host == 'imap.example.com' and original.imap_login == 'camille.login'
+    assert restored[0].id not in db.secrets.data  # Aucun mot de passe : il sera redemandé.
+    assert db.pin(account.id, 'imap:imap.example.com:993') == 'ab' * 32
+    assert db.setting('theme') == 2 and db.setting('sync_minutes', 5) == 5 and db.setting('language') == 'en'
+    assert [owner for kind, key, owner, value in db.cache_rows(('outbox',))] == [restored[0].id]  # Sans mot de passe.
+    draft = [value for kind, key, owner, value in db.cache_rows(('draft',)) if key == 'b' * 64][0]
+    assert draft['state'] == {}
+    bomb = zlib.compress(b' ' * (backup.MAX_SIZE + 10), 9)
+    from cryptography.fernet import Fernet
+    salt = b's' * 16
+    data = backup.MAGIC + salt + Fernet(backup._key(PASSWORD, salt)).encrypt(bomb)
+    with pytest.raises(backup.BackupError):
+        backup.read(data, PASSWORD)
+
+
+def test_a_backup_cannot_queue_a_send_for_an_existing_account(tmp_path):
+    db, account = filled(tmp_path)
+    payload = dict(format=backup.FORMAT, accounts=[account.to_dict()],
+                   cache=[dict(kind='outbox', key='a' * 64, account=account.id, value=dict(state=dict(to='x@y.z')))])
+    backup.restore(db, payload)
+    assert db.cache_rows(('outbox',)) == [] and db.accounts()[0].id == account.id
