@@ -169,3 +169,78 @@ def test_account_config_from_newer_version_is_tolerated():
     data = account().to_dict()
     data['champ_futur'] = 'valeur'
     assert Account.from_dict(data).email == 'moi@example.com'
+
+
+def editor_with_bar():
+    from mailclient.ui.dialog_shell import appearance
+    from mailclient.ui.rich_text import FormatBar
+    editor = RichTextEdit()
+    return editor, FormatBar(editor, appearance())
+
+
+def test_font_size_color_highlight_strike_and_alignment_reach_the_email():
+    from PySide6.QtCore import Qt
+    editor, bar = editor_with_bar()
+    editor.insertPlainText('Titre')
+    cursor = editor.textCursor()
+    cursor.select(QTextCursor.BlockUnderCursor)
+    editor.setTextCursor(cursor)
+    bar.set_family('Georgia')
+    bar.set_size(20)
+    bar.set_alignment(Qt.AlignHCenter)
+    cursor = editor.textCursor()
+    cursor.movePosition(QTextCursor.End)
+    editor.setTextCursor(cursor)
+    editor.textCursor().insertBlock()
+    bar.set_alignment(Qt.AlignLeft)
+    bar.set_family('')
+    bar.set_size(11)
+    bar.set_color('#c00000')
+    editor.insertPlainText('rouge ')
+    bar.set_color(None)
+    bar.set_highlight('#ffff00')
+    editor.insertPlainText('surligné')
+    bar.set_highlight(None)  # Juste après le mot : il garde son surlignage (rien n’est sélectionné).
+    bar.apply('strike')
+    editor.insertPlainText(' barré')
+    fragment, text = render(editor.document())
+    assert has_formatting(editor.document()) and text == 'Titre\nrouge surligné barré'
+    assert '<div style="text-align: center"><span style="font-family: &#x27;Georgia&#x27;, sans-serif; font-size: 20pt">Titre</span></div>' in fragment
+    assert 'color: #c00000">rouge </span>' in fragment and 'background-color: #ffff00">surligné</span>' in fragment
+    assert '<s> barré</s>' in fragment
+
+
+def test_size_steps_and_word_under_cursor():
+    editor, bar = editor_with_bar()
+    editor.insertPlainText('un mot')
+    cursor = editor.textCursor()
+    cursor.setPosition(4)  # À l’intérieur de « mot » : le mot entier change, comme dans Outlook.
+    editor.setTextCursor(cursor)
+    bar.step_size(1)
+    bar.step_size(1)
+    assert bar.current_size(editor.currentCharFormat()) > editor.font().pointSizeF()
+    fragment, _ = render(editor.document())
+    assert fragment.startswith('<div>un <span style="font-size:')
+    bar.step_size(-1)
+    assert 'font-size' in render(editor.document())[0]
+
+
+def test_indent_and_clear_formatting():
+    editor, bar = editor_with_bar()
+    editor.insertPlainText('Retrait')
+    bar.change_indent(1)
+    bar.change_indent(1)
+    assert 'margin-left: 80px' in render(editor.document())[0]
+    cursor = editor.textCursor()
+    cursor.select(QTextCursor.BlockUnderCursor)
+    editor.setTextCursor(cursor)
+    bar.set_color('#00803c')
+    bar.apply('clear')
+    assert render(editor.document())[0] == '<div>Retrait</div>' and not has_formatting(editor.document())
+
+
+def test_pasted_colors_are_dropped_but_server_draft_styles_kept():
+    source = '<div style="color:#ffffff;text-align:center">Blanc <span style="font-family:Georgia">ici</span></div>'
+    assert clean_qt_html(source) == '<div>Blanc ici</div>'  # Texte d’un site sombre : jamais blanc sur blanc.
+    kept = clean_qt_html(source, keep_styles=True)
+    assert 'text-align: center' in kept and 'color: #ffffff' in kept and 'Georgia' in kept

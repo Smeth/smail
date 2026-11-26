@@ -4,6 +4,9 @@
 
 Smail devient **Sirro Mail** (*sır* : « le secret », en turc), et parle désormais **espagnol et turc**. Vos comptes, réglages et messages restent en place : seul le nom affiché change.
 
+- Lecture comme Outlook : les e-mails gardent leur mise en forme (couleurs, tailles, boutons, tableaux), sur une page claire même en thème sombre (bouton lune pour l’assombrir) ; liens cliquables, adresse réelle au survol et alerte si un lien est trompeur ; le CSS des newsletters ne s’affiche plus en texte au début du message ; Répondre / Transférer sous le message.
+- Répondre dans le volet de lecture, sous l’objet du message, avec « Ouvrir dans une fenêtre » ; ou toujours dans une nouvelle fenêtre (Préférences › Rédaction).
+- Éditeur plus complet : police, taille du texte (Ctrl+Maj+> / <), barré, couleur, surlignage, alignement et retrait.
 - Interface en espagnol et en turc (Préférences › Général, ou automatiquement selon la langue de Windows), installateur dans ces deux langues ; le correcteur d’orthographe reste disponible en français et en anglais.
 
 - Nouveau nom dans toute l’application, l’installateur (menu Démarrer, Applications installées, messagerie par défaut) et la documentation ; les anciens raccourcis « Smail » sont remplacés à la mise à jour.

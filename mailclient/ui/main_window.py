@@ -1844,7 +1844,7 @@ class MainWindow(QMainWindow):
         from mailclient.core.quote import quote_fragment
         from mailclient.ui.rich_text import clean_qt_html
         fields = dict(mode='draft', to=mail.recipients, cc=mail.cc, bcc='', subject=mail.subject, body=mail.text or '',
-                      qt_html=clean_qt_html(quote_fragment(mail)) if (mail.html or '').strip() else '',
+                      qt_html=clean_qt_html(quote_fragment(mail), keep_styles=True) if (mail.html or '').strip() else '',
                       attachments=[attachment for attachment in mail.attachments if not attachment.cid],
                       server_draft={key: row.get(key) for key in ('account', 'folder', 'uid', 'uidvalidity', 'server')})
         window = ComposeWindow(self.service, self.accounts, account, fields, parent=self, offline=self.offline.isChecked)
