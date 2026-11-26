@@ -98,7 +98,7 @@ def test_text_cannot_become_an_attribute_after_sanitizing():
     for html in (quote_fragment(mail), safe_document(mail).split('<body>', 1)[1]):
         images = re.findall(r'<img\b[^>]*>', html)
         assert images == ['<img src="data:image/png;base64,UE5H">']  # Seule l’image intégrée survit.
-        assert 'traceur' not in html and 'javascript' not in html and 'style=' not in html
+        assert 'traceur' not in html and 'javascript' not in html and 'position' not in html and 'style=' not in html
     assert '<a href="https://ok.example">' in quote_fragment(mail)
 
 

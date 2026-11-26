@@ -420,6 +420,8 @@ class MainWindow(QMainWindow):
             shortcut.activated.connect(callback)
             self.quick_keys.append(shortcut)
         self.reader.replyRequested.connect(lambda:self.trigger_command('Répondre'))
+        self.reader.store = self.database  # Fond clair / sombre des messages mis en forme : retenu.
+        self.reader.mailtoRequested.connect(self.open_mailto)
         self.reader.replyAllRequested.connect(lambda:self.trigger_command('Répondre à tous'))
         self.reader.forwardRequested.connect(lambda:self.trigger_command('Transférer'))
         self.reader.archiveRequested.connect(lambda:self.trigger_command('Archiver'))
@@ -1866,6 +1868,7 @@ class MainWindow(QMainWindow):
         window.composeRequested.connect(lambda mail, account, mode, window=window:
                                         self.compose_from(mail, account, mode, junk, window))
         window.closed.connect(self.message_windows.discard)
+        window.reader.mailtoRequested.connect(self.open_mailto)
         self.message_windows.add(window)
         window.show()
 

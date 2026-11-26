@@ -5,7 +5,8 @@ from mailclient.ui.components import safe_rich
 from pathlib import Path
 from html.parser import HTMLParser
 from email.utils import parseaddr, parsedate_to_datetime
-from PySide6.QtCore import Qt, QUrl, QSaveFile, QIODevice, QBuffer, Signal
+from PySide6.QtCore import Qt, QTimer, QUrl, QSaveFile, QIODevice, QBuffer, Signal
+import re
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QTabWidget, QPlainTextEdit, QListWidget, QListWidgetItem, QFileDialog, QMessageBox, QScrollArea, QSizePolicy, QMenu)
 from PySide6.QtWebEngineCore import (QWebEnginePage, QWebEngineProfile, QWebEngineSettings,
@@ -77,8 +78,54 @@ class ImageInterceptor(QWebEngineUrlRequestInterceptor):
             info.setHttpHeader(b'Referer', b'')
 
 class MailPage(QWebEnginePage):
+    link_clicked = None  # Fonction appelée avec l’adresse d’un lien cliqué (voir MailView.open_link).
+
     def acceptNavigationRequest(self, url, navigation_type, is_main_frame):
+        if navigation_type == QWebEnginePage.NavigationTypeLinkClicked:
+            if url.scheme().lower() in {'http', 'https', 'mailto'} and self.link_clicked is not None:
+                QTimer.singleShot(0, lambda: self.link_clicked(url))  # Après le retour de WebEngine.
+            return False  # Jamais de navigation dans le lecteur.
         return is_main_frame and url.scheme() in {'data', 'about', 'smail'}
+
+
+class LinkTexts(HTMLParser):
+    """Texte visible de chaque lien d’un document : un lien qui affiche une autre adresse que sa destination
+    (« www.banque.fr » vers un autre site) demande confirmation avant de s’ouvrir."""
+    def __init__(self, document):
+        super().__init__()
+        self.texts, self.href = {}, None
+        self.feed(document)
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'a':
+            self.href = dict(attrs).get('href')
+            if self.href:
+                self.texts.setdefault(self.href, [])
+                self.texts[self.href].append('')
+
+    def handle_endtag(self, tag):
+        if tag == 'a':
+            self.href = None
+
+    def handle_data(self, data):
+        if self.href:
+            self.texts[self.href][-1] += data
+
+
+def host_of(text: str) -> str:
+    """Domaine annoncé par un texte (« https://www.banque.fr/x », « banque.fr ») ou chaîne vide."""
+    match = re.match(r'^\s*(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?:[/:?#]\S*)?\s*$', text, re.I)
+    return match[1].lower() if match and re.search(r'\.[a-z]{2,}$', match[1], re.I) else ''
+
+
+def misleading(href: str, texts) -> str:
+    """Domaine affiché qui ne correspond pas à la vraie destination du lien, sinon chaîne vide."""
+    target = (QUrl(href).host() or '').lower().removeprefix('www.')
+    for text in texts:
+        shown = host_of(text)
+        if shown and target and not (target == shown or target.endswith('.' + shown) or shown.endswith('.' + target)):
+            return shown
+    return ''
 
 def print_document(mail):
     """Document imprimable : en-tête du message puis corps nettoyé (aucune image distante)."""
@@ -101,6 +148,7 @@ def print_document(mail):
     return document
 
 class MailView(QWidget):
+    mailtoRequested = Signal(str)  # Lien mailto: cliqué dans un message : nouveau message prérempli.
     replyRequested = Signal()
     replyAllRequested = Signal()
     forwardRequested = Signal()
@@ -198,6 +246,12 @@ class MailView(QWidget):
             button.clicked.connect(lambda checked=False,s=signal:s.emit())
             self.action_buttons.append(button)
             response.addWidget(button)
+        self.paper_button = Button('',self.theme,'sun',tooltip=tr('Afficher le message sur fond sombre'))
+        self.paper_button.setFixedSize(32,32)
+        self.paper_button.setMinimumHeight(32)
+        self.paper_button.clicked.connect(self.toggle_paper)
+        self.paper_button.hide()
+        response.addWidget(self.paper_button)
         self.more_button = Button('…',self.theme,tooltip=tr('Autres actions et mode de lecture'))
         self.more_button.setObjectName('ReaderMore')
         self.more_button.setMinimumSize(36,32)  # Pas de taille fixe : « … » et la flèche du menu restent entiers à 150 %.
@@ -324,6 +378,26 @@ class MailView(QWidget):
         attachment_layout.addWidget(self.attachments)
         message_layout.addWidget(self.attachment_section)
         message_layout.addWidget(self.tabs,1)
+        self.reply_bar = QWidget()
+        reply_row = QHBoxLayout(self.reply_bar)
+        reply_row.setContentsMargins(0,4,0,0)
+        reply_row.setSpacing(8)
+        self.bottom_buttons = {}
+        for key,title,name,signal in [('reply',N_('Répondre'),'reply',self.replyRequested),
+                                      ('reply_all',N_('Répondre à tous'),'reply-all',self.replyAllRequested),
+                                      ('forward',N_('Transférer'),'forward',self.forwardRequested)]:
+            button = Button(tr(title),self.theme,name,'Secondary')
+            button.clicked.connect(lambda checked=False,s=signal:s.emit())
+            reply_row.addWidget(button)
+            self.action_buttons.append(button)
+            self.bottom_buttons[key] = button
+        reply_row.addStretch()
+        message_layout.addWidget(self.reply_bar)
+        self.dark_messages = False  # Messages mis en forme assombris (bouton lune) ; mémorisé par store.
+        self.store = None  # Base des réglages (fenêtre principale) : le choix fond clair / sombre est retenu.
+        self.web.page().link_clicked = self.open_link
+        self.web.page().linkHovered.connect(self.link_hovered)
+        self.link_texts = {}
         self.clear()
 
     def resizeEvent(self, event):
@@ -482,12 +556,16 @@ class MailView(QWidget):
         self.update_preview_button(self.attachments.currentRow())
         self.attachment_section.setVisible(bool(mail.attachments))
         self.attachment_title.setText(tr('Pièces jointes · {valeur}').format(valeur=len(mail.attachments)))
+        from email.utils import getaddresses
+        others = [a for _, a in getaddresses([mail.recipients, mail.cc]) if a]
+        self.bottom_buttons['reply_all'].setVisible(len(others) > 1)  # Comme Outlook : seulement s’il y a d’autres destinataires.
         self.attachment_title.setChecked(False)
         cc = f'\nCc : {mail.cc}' if mail.cc else ''
         self.headers.setText(tr('De : {sender}\nÀ : {recipients}{cc}\nDate : {date}').format(sender=mail.sender, recipients=mail.recipients, cc=cc, date=mail.date))
         self.text.setPlainText(mail.text or tr('Ce message ne contient pas de version texte brut. Consultez l’onglet HTML sécurisé.'))
         self.tabs.setCurrentIndex(0 if mail.html else 1)
         self.images.setEnabled(self.has_remote_images)
+        self.update_paper_button()
         self.render_html()
         for attachment in mail.attachments:
             item = QListWidgetItem(f'{attachment.name}\n{human_size(len(attachment.data))}')
@@ -518,16 +596,31 @@ class MailView(QWidget):
         self.remote_banner.hide()
         self.images.setEnabled(False)
 
+    def paper(self):
+        """'light' : message mis en forme sur une page blanche (par défaut, comme Outlook, même en thème sombre) ;
+        'dark' : page assombrie (bouton lune) ; 'theme' : texte simple aux couleurs de Sirro Mail."""
+        if self.mail is None or not (self.mail.html or '').strip():
+            return 'theme'
+        return 'dark' if self.dark and self.dark_messages else 'light'
+
     def render_html(self, remote=False):
-        document = safe_document(self.mail, remote, self.dark)
-        # Habillage du document assaini : aucune règle provenant du mail n'est ajoutée.
+        paper = self.paper()
+        document = safe_document(self.mail, remote, self.dark and paper == 'theme')
+        # Habillage du document assaini : la page du message, posée sur le fond du lecteur ; les styles du mail
+        # (déjà filtrés) s’appliquent dans la page.
         colors = self.theme.colors
-        reading_style = ('<style>html{background:'+colors['surface']+'}body{box-sizing:border-box;'
-            'font-family:"Segoe UI",sans-serif;font-size:15px;line-height:1.6;max-width:920px;'
-            'margin:0 auto;padding:20px 24px;color:'+colors['text']+';background:'+colors['surface']+'}'
-            'p{margin:0 0 16px}h1,h2,h3{line-height:1.3}td,th{padding:6px 10px;text-align:left}'
-            '@media(max-width:540px){body{padding:14px 8px}}</style>')
+        page_color, text_color = ('#ffffff', '#202124') if paper != 'theme' else (colors['surface'], colors['text'])
+        reading_style = ('<style>html{background:'+colors['surface']+';padding:4px 0}body{box-sizing:border-box;'
+            'font-family:"Segoe UI",sans-serif;font-size:15px;line-height:1.5;max-width:920px;'
+            'margin:0 auto;padding:22px 26px;border-radius:10px;color:'+text_color+';background:'+page_color+';'
+            + ('border:1px solid '+colors['border']+';' if paper != 'theme' else '') + '}'
+            'p{margin:0 0 14px}h1,h2,h3{line-height:1.3}a{color:#0b57d0}'
+            '@media(max-width:540px){body{padding:14px 10px}}'
+            # Page assombrie : couleurs inversées, images et vidéos remises à l’endroit (méthode des webmails).
+            + ('html{filter:invert(0.9) hue-rotate(180deg);background:#ffffff}img,video{filter:invert(1) hue-rotate(180deg)}'
+               if paper == 'dark' else '') + '</style>')
         document = document.replace('</head>',reading_style+'</head>')
+        self.link_texts = LinkTexts(document).texts
         self.document.content = document.encode('utf-8')
         self.generation += 1
         self.web.load(QUrl(f'smail://message/current?v={self.generation}'))
@@ -537,8 +630,58 @@ class MailView(QWidget):
         if self.disposed:
             return
         self.layout().setContentsMargins(0,0,0,0)
+        self.update_paper_button()
         if self.mail is not None:
             self.render_html(self.interceptor.remote)
+
+    def update_paper_button(self):
+        """Soleil / lune visible en thème sombre, pour un message mis en forme seulement."""
+        if self.store is not None:
+            self.dark_messages = bool(self.store.setting('reader_dark_messages', False))
+        visible = self.dark and self.mail is not None and bool((self.mail.html or '').strip())
+        self.paper_button.setVisible(visible)
+        self.paper_button.icon_name = 'moon' if not self.dark_messages else 'sun'
+        self.paper_button.refresh()
+        self.paper_button.setToolTip(tr('Afficher le message sur fond clair') if self.dark_messages else
+                                     tr('Afficher le message sur fond sombre'))
+        self.paper_button.setAccessibleName(self.paper_button.toolTip())
+
+    def toggle_paper(self):
+        self.dark_messages = not self.dark_messages
+        if self.store is not None:
+            self.store.set_setting('reader_dark_messages', self.dark_messages)
+        self.update_paper_button()
+        if self.mail is not None:
+            self.render_html(self.interceptor.remote)
+
+    def link_hovered(self, url):
+        """Adresse réelle d’un lien au survol (le texte affiché peut mentir)."""
+        from PySide6.QtGui import QCursor
+        from PySide6.QtWidgets import QToolTip
+        if url:
+            QToolTip.showText(QCursor.pos(), url, self.web)
+        else:
+            QToolTip.hideText()
+
+    def open_link(self, url):
+        """Lien cliqué : mailto: ouvre une rédaction préremplie ; http(s) s’ouvre dans le navigateur, après
+        confirmation si le texte du lien annonce un autre site que sa vraie destination."""
+        from PySide6.QtGui import QDesktopServices
+        text = url.toString()
+        if url.scheme().lower() == 'mailto':
+            self.mailtoRequested.emit(text)
+            return
+        shown = misleading(text, self.link_texts.get(text, []) or self.link_texts.get(url.toString(QUrl.FullyEncoded), []))
+        if shown:
+            box = QMessageBox(QMessageBox.Warning, tr('Lien trompeur'),
+                              tr('Ce lien affiche « {shown} » mais mène à :\n\n{target}\n\nC’est souvent le signe d’une tentative '
+                                 'd’hameçonnage. Ouvrir quand même ?').format(shown=shown, target=text),
+                              QMessageBox.Open | QMessageBox.Cancel, self)
+            box.setTextFormat(Qt.PlainText)
+            box.setDefaultButton(QMessageBox.Cancel)
+            if box.exec() != QMessageBox.Open:
+                return
+        QDesktopServices.openUrl(url)
 
     def show_invite(self, mail):
         from mailclient.core import invite as invites
