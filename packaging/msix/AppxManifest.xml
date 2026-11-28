@@ -39,16 +39,16 @@
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
       <Extensions>
-        <!-- Liens « mailto: » : Smail proposé comme messagerie par défaut (choix de l’utilisateur). -->
+        <!-- Liens « mailto: » : Sirro Mail proposé comme messagerie par défaut (choix de l’utilisateur). -->
         <uap:Extension Category="windows.protocol">
           <uap:Protocol Name="mailto">
-            <uap:DisplayName>Smail</uap:DisplayName>
+            <uap:DisplayName>{display_name}</uap:DisplayName>
           </uap:Protocol>
         </uap:Extension>
         <!-- Lancement à l’ouverture de session : désactivé par défaut, activable dans Paramètres › Applications ›
              Démarrage. (Une entrée invisible AppListEntry="none" est refusée par le Store sans dérogation.) -->
         <desktop:Extension Category="windows.startupTask" Executable="Smail.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="SmailStartup" Enabled="false" DisplayName="Smail" />
+          <desktop:StartupTask TaskId="SmailStartup" Enabled="false" DisplayName="{display_name}" />
         </desktop:Extension>
       </Extensions>
     </Application>
