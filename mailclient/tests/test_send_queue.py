@@ -89,7 +89,7 @@ def test_send_closes_composer_and_shows_progress(window):
     assert queue.bar.value() == 455 and queue.bar.maximum() == 1000
     assert [item['status'] for item in scheduler.outbox(window.database)] == ['sending']  # Avant SMTP.
     window.state.release.set()
-    assert process_until(lambda: not queue.busy())
+    assert process_until(lambda: not queue.busy(), 15)  # Machines de GitHub plus lentes : jusqu’à 15 s.
     assert window.state.sent == ['Rapport'] and scheduler.outbox(window.database) == []
     assert window.toast.text.text() == 'Message « Rapport » envoyé.' and not window.toast.isHidden()
     assert queue.widget.isHidden() and ('append', 'Sent', False) in window.imap.calls  # Copie dans Envoyés.

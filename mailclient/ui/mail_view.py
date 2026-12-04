@@ -405,9 +405,6 @@ class MailView(QWidget):
         self.web.page().contentsSizeChanged.connect(self.fit_message)
         self.tabs.currentChanged.connect(self.fit_message)
         self.web.page().linkHovered.connect(self.link_hovered)
-        self.web.installEventFilter(self)
-        self.text.viewport().installEventFilter(self)
-        QTimer.singleShot(0, self, self.watch_web_wheel)
         self.link_texts = {}
         self.clear()
 
@@ -433,6 +430,7 @@ class MailView(QWidget):
         """Détruit la page avant son profil, comme requis par WebEngine."""
         if self.disposed:
             return
+        self.follow_wheel(False)
         self.disposed = True
         from shiboken6 import delete
         self.web.stop()
@@ -517,6 +515,7 @@ class MailView(QWidget):
         QTimer.singleShot(0, self, self.fit_message)
         window.closed.connect(lambda: self.release_compose(window))
         window.show()
+        self.follow_wheel(True)
         self.reveal_compose = True  # Hauteur du message stabilisée : la réponse entière à l’écran.
         self.reveal_timer.start()
 
@@ -550,7 +549,7 @@ class MailView(QWidget):
     def eventFilter(self, watched, event):
         """Molette au-dessus du message pendant une réponse intégrée : tout le volet défile."""
         from PySide6.QtCore import QEvent
-        if event.type() == QEvent.Wheel and getattr(self, 'compose_scroll', None) is not None:
+        if not self.disposed and event.type() == QEvent.Wheel and getattr(self, 'compose_scroll', None) is not None:
             bar = self.compose_scroll.verticalScrollBar()
             bar.setValue(bar.value() - event.angleDelta().y() // 120 * bar.singleStep() * 3 - event.pixelDelta().y())
             return True
@@ -570,6 +569,7 @@ class MailView(QWidget):
             layout.removeWidget(scroll)
             scroll.deleteLater()
         self.compose_scroll = None
+        self.follow_wheel(False)
         if isValid(window):
             window.setMinimumHeight(0)
         self.tabs.setMinimumHeight(180)
@@ -766,12 +766,22 @@ class MailView(QWidget):
         if self.mail is not None:
             self.render_html(self.interceptor.remote)
 
-    def watch_web_wheel(self):
-        """La molette arrive au widget de rendu de WebEngine (créé après l’affichage), pas à la vue elle-même."""
-        if not self.disposed and isValid(self.web) and self.web.focusProxy() is not None:
-            self.web.focusProxy().installEventFilter(self)
-        elif not self.disposed:
-            QTimer.singleShot(500, self, self.watch_web_wheel)
+    def wheel_targets(self):
+        """Widgets qui reçoivent la molette au-dessus du message : la vue web, son widget de rendu (créé par
+        WebEngine après l’affichage) et le texte brut."""
+        targets = [self.web, self.text.viewport()]
+        if self.web.focusProxy() is not None:
+            targets.append(self.web.focusProxy())
+        return targets
+
+    def follow_wheel(self, enabled):
+        """Molette transmise au défilement du volet, seulement pendant une réponse intégrée : aucun filtre Python ne
+        reste installé sur WebEngine en dehors (sa destruction pourrait l’appeler sur un objet en cours de destruction)."""
+        if self.disposed:
+            return
+        for target in self.wheel_targets():
+            if isValid(target):
+                (target.installEventFilter if enabled else target.removeEventFilter)(self)
 
     def link_hovered(self, url):
         """Adresse réelle d’un lien au survol (le texte affiché peut mentir)."""
