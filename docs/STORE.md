@@ -1,12 +1,12 @@
 # Fiche Microsoft Store de Sirro Mail (produit 9NZG6PT58G5J)
 
-Textes à copier dans l’Espace partenaires › smail › Soumission. Deux fiches : **français (France)** ci-dessous et **anglais (États-Unis)** plus bas — dans la soumission, « Ajouter/supprimer des langues » › ajouter *English (United States)*, puis remplir chaque fiche.
+Textes à copier dans l’Espace partenaires › Soumission. Quatre fiches : **français (France)**, **anglais (États-Unis)**, **espagnol (Espagne)** et **turc (Turquie)** — le paquet déclare ces quatre langues, le Store exige une fiche pour chacune. Nom du produit : **Sirro Mail** (réservé le 28/11/2026).
 
 ## Paquet
 
-- Fichier : `dist/msix/Smail-X.Y.Z.msix` (construit par `python tools/build_msix.py`, ou artefact « Smail-msix » de GitHub Actions).
+- Fichier : artefact « Smail-msix-vX.Y.Z » de la publication GitHub (`gh run download <id> -n Smail-msix-vX.Y.Z -D dist/msix/vX.Y.Z`), ou `python tools/build_msix.py`. 1.6.0 : `dist/msix/v1.6.0/Smail-1.6.0.msix`.
 - Identité (`packaging/msix/identity.json`) : `Smeth-Dev.smail`, éditeur `CN=66846981-9B72-4B2D-BE19-46D8B67B4CE7`.
-- Captures : `python tools/store_screenshots.py` → `dist/store/` (données d’exemple uniquement).
+- Captures : `python tools/store_screenshots.py [--lang en|es|tr]` → `dist/store/` (données d’exemple uniquement).
 
 ## Tarification et disponibilité
 
@@ -37,21 +37,21 @@ Sirro Mail est un client mail de bureau pour Windows, simple, rapide et respectu
 
 Vos messages et vos réglages restent sur votre ordinateur : pas de compte Sirro Mail, pas de serveur intermédiaire, pas de publicité, aucune collecte de données. Les mots de passe sont rangés dans le Gestionnaire d’identifiants de Windows et la copie locale de vos mails peut être chiffrée.
 
-Écrivez avec un correcteur d’orthographe, une mise en forme simple et votre signature. L’envoi se fait en arrière-plan avec une progression claire, un délai d’annulation et l’envoi programmé. Lisez vos messages par conversation, retrouvez-les avec une recherche avancée et rangez-les avec des règles automatiques.
+Les messages s’affichent avec leur mise en forme, comme dans Outlook, et les liens trompeurs sont signalés. Écrivez avec police, taille, couleurs, surlignage et alignement, un correcteur d’orthographe et votre signature. L’envoi se fait en arrière-plan avec un délai d’annulation et l’envoi programmé. Lisez vos messages par conversation, retrouvez-les avec une recherche avancée et rangez-les avec des règles automatiques. Disponible en français, anglais, espagnol et turc.
 
 ### Nouveautés de cette version
 
-Reprendre la section de la version dans CHANGELOG.md (par exemple « 1.4.0 »), première phrase et principales lignes.
-
-Pour la 1.4.0 : « Sirro Mail parle maintenant anglais : la langue suit celle de Windows, ou se choisit dans Préférences › Général. Lancement possible à l’ouverture de session Windows, et un message transféré est désormais recopié tel quel. »
+Smail devient Sirro Mail. Les messages s’affichent avec leur mise en forme, comme dans Outlook, sur une page claire même en thème sombre ; les liens s’ouvrent dans le navigateur et un lien trompeur est signalé. L’éditeur gagne police, taille, couleurs, surlignage et alignement. Réponse dans une fenêtre ou dans le volet de lecture, restauration depuis la corbeille, interface en espagnol et en turc, et des correctifs de sécurité importants.
 
 ### Fonctionnalités du produit (une par ligne, 20 au maximum)
 
 - Toutes les messageries IMAP/SMTP, réglages détectés automatiquement à partir de l’adresse
 - Vos mails restent sur votre PC ; aucune collecte de données
-- Interface en français ou en anglais, selon Windows
+- Interface en français, anglais, espagnol ou turc, selon Windows
 - Correcteur d’orthographe en français et en anglais
-- Mise en forme, signature par compte et pièces jointes par glisser-déposer
+- Messages affichés avec leur mise en forme, liens trompeurs signalés
+- Police, taille, couleurs, surlignage, alignement ; signature par compte
+- Pièces jointes par glisser-déposer
 - Envoi en arrière-plan avec annulation et envoi programmé
 - Vue par conversation et liste groupée par date
 - Recherche avancée : expéditeur, objet, pièces jointes, dates
@@ -79,19 +79,21 @@ Sirro Mail is a desktop email client for Windows: simple, fast and respectful of
 
 Your messages and settings stay on your computer: no Sirro Mail account, no intermediate server, no ads, no data collection. Passwords are kept in Windows Credential Manager, and the local copy of your mail can be encrypted.
 
-Write with a spell checker, simple formatting and your signature. Messages are sent in the background with clear progress, an undo delay and scheduled sending. Read your mail by conversation, find it with advanced search and sort it with automatic rules. Sirro Mail is available in English and French, following your Windows language.
+Messages keep their formatting, as in Outlook, and misleading links are flagged. Write with fonts, sizes, colors, highlighting and alignment, a spell checker and your signature. Messages are sent in the background with an undo delay and scheduled sending. Read your mail by conversation, find it with advanced search and sort it with automatic rules. Available in English, French, Spanish and Turkish, following your Windows language.
 
 ### What’s new in this version
 
-Sirro Mail now speaks English: the language follows Windows, or can be chosen in Settings › General. Sirro Mail can start when you sign in to Windows, and forwarded messages are now copied as they are.
+Smail is now Sirro Mail. Messages keep their formatting, as in Outlook, on a light page even in dark mode; links open in your browser and misleading links are flagged. The editor adds fonts, sizes, colors, highlighting and alignment. Reply in a window or in the reading pane, restore from the trash, Spanish and Turkish interface, and important security fixes.
 
 ### Product features (one per line, 20 max)
 
 - Works with any IMAP/SMTP email service, settings detected from your address
 - Your mail stays on your PC; no data collection
-- English or French interface, following Windows
+- English, French, Spanish or Turkish interface, following Windows
 - Spell checker in English and French
-- Formatting, per-account signature and drag-and-drop attachments
+- Messages shown with their formatting, misleading links flagged
+- Fonts, sizes, colors, highlighting, alignment; per-account signature
+- Drag-and-drop attachments
 - Background sending with undo and scheduled send
 - Conversation view and a message list grouped by date
 - Advanced search: sender, subject, attachments, dates
@@ -129,7 +131,7 @@ Escribe con formato sencillo y tu firma. Los mensajes se envían en segundo plan
 
 ### Novedades de esta versión
 
-Sirro Mail ya habla español y turco. Restaura un mensaje de la papelera en su carpeta de origen, y las respuestas a tus propios mensajes van a sus destinatarios.
+Smail ahora es Sirro Mail y ya habla español y turco. Los mensajes se muestran con su formato, como en Outlook, y se avisa de los vínculos engañosos. El editor incorpora fuente, tamaño, colores, resaltado y alineación. Responde en una ventana o en el panel de lectura, restaura mensajes de la papelera en su carpeta de origen, y correcciones de seguridad importantes.
 
 ### Características del producto (una por línea, 20 como máximo)
 
@@ -169,7 +171,7 @@ Biçimlendirme ve imzanızla yazın. İletiler arka planda gönderilir; geri alm
 
 ### Bu sürümdeki yenilikler
 
-Sirro Mail artık Türkçe ve İspanyolca konuşuyor. Çöp Kutusu’ndaki bir iletiyi geldiği klasöre geri yükleyebilirsiniz; kendi iletilerinize verdiğiniz yanıtlar alıcılarına gider.
+Smail artık Sirro Mail ve Türkçe ile İspanyolca konuşuyor. İletiler Outlook’taki gibi biçimleriyle gösterilir ve yanıltıcı bağlantılar işaretlenir. Düzenleyiciye yazı tipi, boyut, renkler, vurgulama ve hizalama eklendi. Bir pencerede veya okuma bölmesinde yanıtlayın, Çöp Kutusu’ndaki iletileri geldiği klasöre geri yükleyin; ayrıca önemli güvenlik düzeltmeleri.
 
 ### Ürün özellikleri (satır başına bir tane, en fazla 20)
 
