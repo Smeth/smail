@@ -2,6 +2,9 @@
 
 ## Non publié
 
+## 1.6.0 — 2026-12-04
+
+
 Smail devient **Sirro Mail** (*sır* : « le secret », en turc), et parle désormais **espagnol et turc**. Vos comptes, réglages et messages restent en place : seul le nom affiché change.
 
 - Lecture comme Outlook : les e-mails gardent leur mise en forme (couleurs, tailles, boutons, tableaux), sur une page claire même en thème sombre (bouton lune pour l’assombrir) ; liens cliquables, adresse réelle au survol et alerte si un lien est trompeur ; le CSS des newsletters ne s’affiche plus en texte au début du message ; Répondre / Transférer sous le message.
